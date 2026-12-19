@@ -176,6 +176,10 @@ public partial class SettingsWindow : Window
         HotKeyCtrlShiftXRadio.Checked += (_, _) => OnShelfHotKeyChanged(ShelfHotKey.CtrlShiftX);
         HotKeyCtrlAltXRadio.Checked += (_, _) => OnShelfHotKeyChanged(ShelfHotKey.CtrlAltX);
         HotKeyOffRadio.Checked += (_, _) => OnShelfHotKeyChanged(ShelfHotKey.Off);
+        // Re-selecting the checked radio raises no Checked; Click (mouse, Space) covers that retry.
+        HotKeyCtrlShiftXRadio.Click += (_, _) => OnShelfHotKeyClicked(ShelfHotKey.CtrlShiftX);
+        HotKeyCtrlAltXRadio.Click += (_, _) => OnShelfHotKeyClicked(ShelfHotKey.CtrlAltX);
+        HotKeyOffRadio.Click += (_, _) => OnShelfHotKeyClicked(ShelfHotKey.Off);
         ShowHotKeyStatus(global::TNDrop.App.ShelfHotKeyStatus);
 
         // 自動バックアップ (v1.6 Task 8): トグルは永続化のみ (App.SetAutoBackupEnabled)。ボタンは
@@ -645,6 +649,27 @@ public partial class SettingsWindow : Window
         IndicatorOpacityDescText.Opacity = enabled ? 1.0 : 0.4;
     }
 
+    // Set by Checked, cleared right after the input event finishes. A mouse click or Space raises
+    // Checked and then Click in the same event, so Click skips the key Checked just handled; an
+    // arrow-key selection raises Checked only, and the deferred clear keeps the flag from going stale.
+    private ShelfHotKey? _hotKeyJustChecked;
+
+    private void OnShelfHotKeyClicked(ShelfHotKey key)
+    {
+        if (_initializing)
+        {
+            return;
+        }
+
+        if (_hotKeyJustChecked == key)
+        {
+            _hotKeyJustChecked = null;
+            return;
+        }
+
+        ShowHotKeyStatus(global::TNDrop.App.SetShelfHotKey(key));
+    }
+
     private void OnShelfHotKeyChanged(ShelfHotKey key)
     {
         if (_initializing)
@@ -652,6 +677,8 @@ public partial class SettingsWindow : Window
             return;
         }
 
+        _hotKeyJustChecked = key;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _hotKeyJustChecked = null);
         ShowHotKeyStatus(global::TNDrop.App.SetShelfHotKey(key));
     }
 

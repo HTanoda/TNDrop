@@ -298,6 +298,14 @@ public partial class App : System.Windows.Application
             catch (Exception ex)
             {
                 FileLogger.Instance?.Error(Module, "shelf hotkey setup failed; continuing without it", ex);
+
+                // A half-set-up object (Current=Off) would look like "no key" on the settings page.
+                if (_hotKey is not null)
+                {
+                    _hotKey.Pressed -= OnHotKeyPressed;
+                    try { _hotKey.Dispose(); } catch { }
+                    _hotKey = null;
+                }
             }
 
             // (7) Auto-delete: purge once immediately (stale items left over from a previous
