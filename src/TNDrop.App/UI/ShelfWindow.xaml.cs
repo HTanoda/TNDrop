@@ -2405,12 +2405,19 @@ public partial class ShelfWindow : Window
         HeaderIncognitoIcon.Foreground = _incognito ? IncognitoAccentBrush : (Brush)FindResource("Card.Foreground");
         ApplyIdleBorder();
 
+        ReplacePanelGround(Panel, ShelfThemeMap.PanelColor(_theme, _incognito, _transparency));
+    }
+
+    /// <summary>Stops a running ground animation and puts a fresh unfrozen brush of the target color.</summary>
+    internal static void ReplacePanelGround(Border panel, Color color)
+    {
         // Null animation releases the animated value; a fresh unfrozen brush then holds the target.
-        if (Panel.Background is SolidColorBrush old)
+        // A frozen brush (the theme resource, as at startup) cannot animate and throws if asked to stop.
+        if (panel.Background is SolidColorBrush { IsFrozen: false } old)
         {
             old.BeginAnimation(SolidColorBrush.ColorProperty, null);
         }
-        Panel.Background = new SolidColorBrush(ShelfThemeMap.PanelColor(_theme, _incognito, _transparency));
+        panel.Background = new SolidColorBrush(color);
     }
 
     /// <summary>トレイの SetIncognito と同型 (v1.8): 表示を合わせるだけで change イベントを
