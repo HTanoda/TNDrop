@@ -129,6 +129,7 @@ public static class ShelfThemeMap
         ["Dialog.FocusStroke"] = Argb(0xB3FFFFFF),             // focus visual rectangle
         ["Dialog.KnobPressed"] = Argb(0xFFFFFFFF),             // slider thumb while dragging
         ["Dialog.SwatchBorder"] = Argb(0x33FFFFFF),            // color swatch outline
+        ["Dialog.PositionPreview"] = Argb(0x900A84FF),         // position preview selection tint
     }
     .WithKindCards(
         text: 0xFF26303F, link: 0xFF23332F, image: 0xFF392E25, files: 0xFF312A3E, hoverOverlay: Argb(0x0FFFFFFF),
@@ -196,6 +197,7 @@ public static class ShelfThemeMap
         ["Dialog.FocusStroke"] = Argb(0xB31C1C1E),
         ["Dialog.KnobPressed"] = Argb(0xFF000000),
         ["Dialog.SwatchBorder"] = Argb(0x33000000),
+        ["Dialog.PositionPreview"] = Argb(0x990A5FCC),         // darker blue, readable on the light scheme
     }
     .WithKindCards(
         text: 0xFFE4ECF7, link: 0xFFE2F1EA, image: 0xFFF7E8DA, files: 0xFFECE6F5, hoverOverlay: Argb(0x0A000000),

@@ -298,7 +298,8 @@ public class ShelfThemeMapTests
     {
         var rx = new System.Text.RegularExpressions.Regex("#[0-9A-Fa-f]{6,8}\"|\"White\"|\"Black\"");
         var found = new Dictionary<(string, string), int>();
-        foreach (var name in new[] { "Cards.xaml", "ShelfWindow.xaml", "StackFlyout.xaml", "Scrollbars.xaml" })
+        foreach (var name in new[] { "Cards.xaml", "ShelfWindow.xaml", "StackFlyout.xaml", "Scrollbars.xaml",
+            "SettingsWindow.xaml", "EditDialog.xaml", "RenameDialog.xaml", "BackupDialog.xaml", "PasswordDialog.xaml" })
         {
             var text = File.ReadAllText(Path.Combine(RepoRoot(), "src", "TNDrop.App", "UI", name));
             foreach (System.Text.RegularExpressions.Match m in rx.Matches(text))

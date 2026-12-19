@@ -33,8 +33,6 @@ public partial class SettingsWindow : Window
 {
     private const string Module = "SettingsWindow";
 
-    private static readonly Brush ActiveNavBackground = Freeze(new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x42)));
-    private static readonly Brush ActiveNavForeground = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF7)));
 
     /// <summary>
     /// True only while the constructor is still populating control values from
@@ -79,12 +77,6 @@ public partial class SettingsWindow : Window
         _initializing = false;
     }
 
-    private static Brush Freeze(Brush brush)
-    {
-        brush.Freeze();
-        return brush;
-    }
-
     // ---- Nav ---------------------------------------------------------------------------------
 
     private void BuildNav()
@@ -118,8 +110,9 @@ public partial class SettingsWindow : Window
     {
         if (active)
         {
-            button.Background = ActiveNavBackground;
-            button.Foreground = ActiveNavForeground;
+            // Resource references, so an open window follows a theme switch.
+            button.SetResourceReference(BackgroundProperty, "Tab.ActiveBackground");
+            button.SetResourceReference(ForegroundProperty, "Tab.ActiveForeground");
         }
         else
         {
@@ -810,11 +803,8 @@ public partial class SettingsWindow : Window
             Topmost = true;
             Background = System.Windows.Media.Brushes.Transparent;
 
-            _fill = new Border
-            {
-                Background = new SolidColorBrush(Color.FromArgb(0x90, 0x0A, 0x84, 0xFF)),
-                CornerRadius = new CornerRadius(4),
-            };
+            _fill = new Border { CornerRadius = new CornerRadius(4) };
+            _fill.SetResourceReference(Border.BackgroundProperty, "Dialog.PositionPreview");
             Content = _fill;
 
             _hideTimer = new DispatcherTimer { Interval = PreviewDuration };

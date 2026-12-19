@@ -177,9 +177,10 @@ public partial class App : System.Windows.Application
             // change, see its doc comment.
             TextScaleMap.Apply(Settings.TextScale, Resources);
 
-            // v1.9: dark palette in App resources before any window exists. It is the default
-            // for the dialogs' scrollbars and for any window built before its own theme is applied.
-            ShelfThemeMap.Apply(ShelfTheme.Dark, true, Resources);
+            // v1.9 (spec 3.3): the chosen theme goes into App resources before any window exists,
+            // so the settings window and dialogs (DynamicResource Dialog.*) and their scrollbars
+            // follow it. This replaces the old "App resources are always dark" rule.
+            ShelfThemeMap.Apply(Settings.ShelfTheme, WindowsTransparency.IsEnabled(), Resources);
 
             // v1.5: 自動開始デフォルト有効化の一回限り移行。自己修復より前に走らせることで、
             // 移行で ON になった分もこの同じ起動内でレジストリ Run 値まで書かれる。
@@ -814,6 +815,8 @@ public partial class App : System.Windows.Application
 
         if (System.Windows.Application.Current is App app)
         {
+            // App resources first (settings window and dialogs read them), then the shelf's own.
+            ShelfThemeMap.Apply(value, WindowsTransparency.IsEnabled(), app.Resources);
             app._shelf?.ApplyTheme(value);
         }
     }
@@ -1338,6 +1341,7 @@ public partial class App : System.Windows.Application
             ReapplyPlacement();
 
             // (5a) シェルフの背景テーマ (SetShelfTheme 相当)。
+            ShelfThemeMap.Apply(Settings.ShelfTheme, WindowsTransparency.IsEnabled(), app.Resources);
             app._shelf?.ApplyTheme(Settings.ShelfTheme);
 
             // (5aa) シェルフを開くキー (OnStartup の SetKey 相当)。
