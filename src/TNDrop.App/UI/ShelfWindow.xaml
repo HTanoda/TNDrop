@@ -50,7 +50,12 @@
                  in the README's own hero mockup (assets/README.html).
                  All five buttons use Header.IconButtonStyle (Cards.xaml), which sets
                  Focusable=False so a click never steals keyboard focus. -->
-            <Grid Grid.Row="0" Margin="0,0,0,10">
+            <!-- v1.9: ChromeBackground plate behind the header row (opaque in glass so the title and
+                 icons read on the thin ground, transparent in dark). Border has no padding, so the
+                 row keeps its size and position. -->
+            <Border Grid.Row="0" Margin="0,0,0,10" CornerRadius="10"
+                    Background="{DynamicResource Shelf.ChromeBackground}">
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -143,8 +148,11 @@
                         Content="&#215;"
                         Style="{StaticResource Header.IconButtonStyle}" />
             </Grid>
+            </Border>
 
             <Grid Grid.Row="1" Margin="0,0,0,10">
+                <!-- v1.9: opaque plate under the search box, whose own ControlBackground may be translucent. -->
+                <Border CornerRadius="8" Background="{DynamicResource Shelf.ChromeBackground}" />
                 <!-- Right padding (34 = button's 26 width + its 4 right margin + a small gap)
                      clears the × clear button (v1.2 Task F) below so long search text
                      wraps/trims before it runs under the button instead of behind it. -->
@@ -187,16 +195,17 @@
                         Visibility="Collapsed" />
             </Grid>
 
+            <Border Grid.Row="2" Margin="0,0,0,10" CornerRadius="8"
+                    Background="{DynamicResource Shelf.ChromeBackground}">
             <WrapPanel x:Name="FilterTabs"
-                       Grid.Row="2"
-                       Orientation="Horizontal"
-                       Margin="0,0,0,10">
+                       Orientation="Horizontal">
                 <Button x:Name="FilterAllButton" Style="{StaticResource FilterTabButtonStyle}" Margin="0,0,6,6" />
                 <Button x:Name="FilterTextButton" Style="{StaticResource FilterTabButtonStyle}" Margin="0,0,6,6" />
                 <Button x:Name="FilterLinksButton" Style="{StaticResource FilterTabButtonStyle}" Margin="0,0,6,6" />
                 <Button x:Name="FilterImagesButton" Style="{StaticResource FilterTabButtonStyle}" Margin="0,0,6,6" />
                 <Button x:Name="FilterFilesButton" Style="{StaticResource FilterTabButtonStyle}" Margin="0,0,6,6" />
             </WrapPanel>
+            </Border>
 
             <!-- Pinned accordion (v1.2 Task H). Replaces v1.1's horizontal pinned deck: a header
                  row that toggles a normal VERTICAL card list sitting directly above the unpinned
@@ -224,7 +233,8 @@
                     Background="{DynamicResource Shelf.PinnedSectionBackground}" CornerRadius="8"
                     BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Shelf.PinnedSectionBorder}">
                 <StackPanel Margin="6,4,6,6">
-                    <Button x:Name="PinnedHeaderButton" Style="{StaticResource Pinned.HeaderButtonStyle}">
+                    <Button x:Name="PinnedHeaderButton" Style="{StaticResource Pinned.HeaderButtonStyle}"
+                            Background="{DynamicResource Shelf.ChromeBackground}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -355,7 +365,9 @@
                            Foreground="{DynamicResource Shelf.SubForeground}" />
             </Grid>
 
-            <Grid x:Name="Footer" Grid.Row="6" Margin="0,10,0,0">
+            <Border Grid.Row="6" Margin="0,10,0,0" CornerRadius="8"
+                    Background="{DynamicResource Shelf.ChromeBackground}">
+            <Grid x:Name="Footer">
                 <!-- Two columns rather than one overlapping cell: the status line has to trim
                      against the Clear button instead of sliding underneath it, and that needs a
                      real width constraint. -->
@@ -412,6 +424,7 @@
                     </Button.Resources>
                 </Button>
             </Grid>
+            </Border>
         </Grid>
     </Border>
 </Window>

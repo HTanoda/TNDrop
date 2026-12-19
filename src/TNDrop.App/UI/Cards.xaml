@@ -157,13 +157,88 @@
              element by walking up from the drag's OriginalSource looking for Name="CardRoot"; keep
              the name in sync with ShelfWindow.CardRootName. -->
         <Border x:Name="CardRoot"
-                Background="{DynamicResource Card.Background}"
                 BorderBrush="Transparent"
                 BorderThickness="2"
                 CornerRadius="10"
                 Padding="8"
                 AllowDrop="True"
                 SnapsToDevicePixels="True">
+            <!-- v1.9: ground and hover color per kind, all in one Style so the order is explicit
+                 (later triggers win): default ground, per-kind ground, default hover, per-kind hover.
+                 Hover therefore always beats the kind ground. Files stacks (IsStack) have no
+                 per-kind trigger and keep Card.Background / Card.HoverBackground. The hover color
+                 lives here and not in the DataTemplate trigger, because a template trigger and a
+                 style trigger on the same property would have no dependable order. -->
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{DynamicResource Card.Background}" />
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Text" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.Background.Text}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Link" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.Background.Link}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Image" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.Background.Image}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Files" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.Background.Files}" />
+                        </MultiDataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource Card.HoverBackground}" />
+                        </Trigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Text" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.HoverBackground.Text}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Link" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.HoverBackground.Link}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Image" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.HoverBackground.Image}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Files" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.HoverBackground.Files}" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <Grid>
                 <!-- Text: up to 3 lines, ellipsis. MaxHeight scales with CardFontSize via
                      CardTextMaxHeight (see TextScaleMap) - pinned to a fixed 58 it clipped the
@@ -717,7 +792,6 @@
                  DiscreteObjectKeyFrame's KeyTime), so leaving the card is visibly a fade rather
                  than a pop. -->
             <Trigger SourceName="CardRoot" Property="IsMouseOver" Value="True">
-                <Setter TargetName="CardRoot" Property="Background" Value="{DynamicResource Card.HoverBackground}" />
                 <Trigger.EnterActions>
                     <BeginStoryboard>
                         <Storyboard>
