@@ -482,12 +482,12 @@ v1.8.1 まで、シェルフをクリックすると Windows がシェルフに�
 
 設計書: docs/superpowers/specs/2026-12-19-tndrop-v1.9-glass-theme-hotkey-design.md (§1.5、§2.3)。実装者はアプリを起動していないため、以下はすべて未実施。表示倍率は 100% / 125% / 150% で確認する (38-5)。
 
-「他のアプリが使っているキー」(38-16) の再現手順: PowerShell を 1 つ開いて次を貼り付け、Ctrl+Alt+X を握らせたまま、TNDrop の設定 > 動作でキーを Ctrl+Alt+X にする。終わったら PowerShell で Ctrl+C。
+「他のアプリが使っているキー」(38-16) の再現手順: PowerShell を 1 つ開いて次を貼り付け、Ctrl+Alt+X を握らせたまま、TNDrop の設定 > 動作でキーを Ctrl+Alt+X にする。終わったら PowerShell のウィンドウを閉じる (キーはプロセスが終わるまで握られたまま。Ctrl+C では抜けないことがある)。もう一度試すときは新しい PowerShell で貼り付ける (同じウィンドウでは Add-Type が型の重複で失敗する)。
 
 ```powershell
 Add-Type -Name K -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h,int id,uint m,uint k); [DllImport("user32.dll")] public static extern bool GetMessage(out MSG m,IntPtr h,uint a,uint b); public struct MSG{public IntPtr h;public uint msg;public IntPtr w;public IntPtr l;public uint t;public int x;public int y;}'
 [W.K]::RegisterHotKey([IntPtr]::Zero,1,0x0003 -bor 0x4000,0x58)  # Ctrl+Alt+X (MOD_ALT|MOD_CONTROL|NOREPEAT)
-$m = New-Object W.K+MSG; [W.K]::GetMessage([ref]$m,[IntPtr]::Zero,0,0)  # Ctrl+C で終了すると解放される
+$m = New-Object W.K+MSG; [W.K]::GetMessage([ref]$m,[IntPtr]::Zero,0,0)  # ウィンドウを閉じると解放される
 ```
 
 | # | 操作 | 期待結果 | 結果 |
@@ -508,7 +508,7 @@ $m = New-Object W.K+MSG; [W.K]::GetMessage([ref]$m,[IntPtr]::Zero,0,0)  # Ctrl+C
 | 38-14 | 設定の「ホバー表示」をオフにして、キーで開く | 開く (マウスを寄せても開かない状態でもキーは効く) | 未実施 |
 | 38-15 | カードをドラッグしている最中にキーを押す | シェルフが消えない | 未実施 |
 | 38-16 | 上の PowerShell で Ctrl+Alt+X を握らせ、TNDrop でキーを Ctrl+Alt+X にする | 「使用中」の表示が出る。Ctrl+Alt+X でシェルフは開かない | 未実施 |
-| 38-17 | 38-16 の表示が出たまま、選択中の Ctrl+Alt+X のラジオをもう一度クリック (または Space) する。PowerShell を Ctrl+C で終了してから同じ操作をする | 再登録が試され、状態行が更新される。握りを解いたあとは表示が消え、Ctrl+Alt+X で開閉できる | 未実施 |
+| 38-17 | 38-16 の表示が出たまま、選択中の Ctrl+Alt+X のラジオをもう一度クリック (または Space) する。PowerShell のウィンドウを閉じてから同じ操作をする | 再登録が試され、状態行が更新される。握りを解いたあとは表示が消え、Ctrl+Alt+X で開閉できる | 未実施 |
 | 38-18 | 設定のキーのラジオを矢印キーで切り替え、続けてクリックし直す | 矢印の切り替えでも登録が変わり、クリックし直しでも再試行される | 未実施 |
 | 38-19 | キーを「なし」にして、Ctrl+Shift+X と Ctrl+Alt+X を押す | どちらでも開かない。「Ctrl+Shift+X」に戻すと開閉できる | 未実施 |
 | 38-20 | キーで開き、キーを離してからテキストカードをクリックする (メモ帳にカーソルを置いておく) | 貼り付く。キーを押したままクリックすると貼り付けが止まる | 未実施 |
