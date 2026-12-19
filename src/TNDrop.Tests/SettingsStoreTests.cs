@@ -232,6 +232,38 @@ public class SettingsStoreTests : IDisposable
         Assert.True(store.Load().ShelfPinned);
     }
 
+    // v1.9: シェルフのテーマと呼び出しキー。
+    [Fact]
+    public void NewSettings_DefaultsToDarkAndCtrlShiftX()
+    {
+        var s = new AppSettings();
+        Assert.Equal(ShelfTheme.Dark, s.ShelfTheme);
+        Assert.Equal(ShelfHotKey.CtrlShiftX, s.ShelfHotKey);
+    }
+
+    [Fact]
+    public void ShelfThemeAndHotKey_RoundTrip()
+    {
+        var store = new SettingsStore(_dir);
+        store.Save(new AppSettings { ShelfTheme = ShelfTheme.Glass, ShelfHotKey = ShelfHotKey.CtrlAltX });
+
+        var s = store.Load();
+        Assert.Equal(ShelfTheme.Glass, s.ShelfTheme);
+        Assert.Equal(ShelfHotKey.CtrlAltX, s.ShelfHotKey);
+    }
+
+    [Fact]
+    public void MissingNewKeys_LoadDefaults()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, "settings.json"), "{\"Edge\":\"Right\"}");
+
+        var s = new SettingsStore(_dir).Load();
+        Assert.Equal(EdgeSide.Right, s.Edge);
+        Assert.Equal(ShelfTheme.Dark, s.ShelfTheme);
+        Assert.Equal(ShelfHotKey.CtrlShiftX, s.ShelfHotKey);
+    }
+
     // v1.6: 自動バックアップの有効化と最後の実行日時。
     [Fact]
     public void BackupSettings_RoundTrip()
