@@ -52,7 +52,7 @@ public static class ShelfThemeMap
     {
         if (theme == ShelfTheme.Glass)
         {
-            var c = incognito ? Argb(0xE6F2ECFA) : Argb(0xE6F7F7FA);
+            var c = incognito ? Argb(0x59F2ECFA) : Argb(0x59F7F7FA);
             return transparencyEnabled ? c : WithOpaque(c);
         }
         return incognito ? Argb(0xF0221A2E) : Argb(0xF01A1A1F);
@@ -65,7 +65,7 @@ public static class ShelfThemeMap
     public static IReadOnlyDictionary<string, Color> Resolve(ShelfTheme theme, bool transparencyEnabled) =>
         theme == ShelfTheme.Glass ? Glass(transparencyEnabled) : Dark(transparencyEnabled);
 
-    private static Dictionary<string, Color> Dark(bool transparencyEnabled) => new()
+    private static Dictionary<string, Color> Dark(bool transparencyEnabled) => new Dictionary<string, Color>
     {
         ["Shelf.PanelBackground"] = PanelColor(ShelfTheme.Dark, false, transparencyEnabled), // ShelfWindow.xaml:27, .cs:2345
         ["Shelf.PanelIncognitoBackground"] = PanelColor(ShelfTheme.Dark, true, transparencyEnabled), // .cs:2346
@@ -110,9 +110,29 @@ public static class ShelfThemeMap
         ["Flyout.HeaderDivider"] = Argb(0x26FFFFFF),           // :42
         ["Flyout.ButtonBackground"] = Argb(0x33FFFFFF),        // :43
         ["Flyout.ButtonBackgroundHover"] = Argb(0x55FFFFFF),   // :44
-    };
+        ["Shelf.ChromeBackground"] = Argb(0x00000000),         // dark panel is already dense
+        // Dialog roles, copied from the five dialog XAMLs (Settings.* / Dlg.*).
+        ["Dialog.Background"] = Argb(0xFF1A1A1F),              // Window Background
+        ["Dialog.Foreground"] = Argb(0xFFF2F2F7),
+        ["Dialog.SubForeground"] = Argb(0xFFA5A5AD),
+        ["Dialog.Border"] = Argb(0x22FFFFFF),
+        ["Dialog.BorderHover"] = Argb(0x55FFFFFF),
+        ["Dialog.ControlBackground"] = Argb(0xFF232329),       // text field, ComboBox, dropdown
+        ["Dialog.ButtonBackground"] = Argb(0xFF2A2A31),
+        ["Dialog.Error"] = Argb(0xFFFF6B6B),
+        ["Dialog.NavBackground"] = Argb(0xFF17171B),           // Settings nav column
+        ["Dialog.NavHover"] = Argb(0x14FFFFFF),                // Settings nav item hover
+        ["Dialog.ItemHighlight"] = Argb(0xFF34343D),           // combo item highlighted, backup list selected
+        ["Dialog.ItemHover"] = Argb(0x1EFFFFFF),               // backup list row hover
+        ["Dialog.CheckedBackground"] = Argb(0x33FFFFFF),       // checkbox box when checked
+        ["Dialog.FocusStroke"] = Argb(0xB3FFFFFF),             // focus visual rectangle
+        ["Dialog.KnobPressed"] = Argb(0xFFFFFFFF),             // slider thumb while dragging
+        ["Dialog.SwatchBorder"] = Argb(0x33FFFFFF),            // color swatch outline
+    }
+    .WithKindCards(
+        text: 0xFF26303F, link: 0xFF243530, image: 0xFF3A2E25, files: 0xFF312A3E, hoverOverlay: Argb(0x0FFFFFFF));
 
-    private static Dictionary<string, Color> Glass(bool transparencyEnabled) => new()
+    private static Dictionary<string, Color> Glass(bool transparencyEnabled) => new Dictionary<string, Color>
     {
         ["Shelf.PanelBackground"] = PanelColor(ShelfTheme.Glass, false, transparencyEnabled),
         ["Shelf.PanelIncognitoBackground"] = PanelColor(ShelfTheme.Glass, true, transparencyEnabled),
@@ -156,7 +176,39 @@ public static class ShelfThemeMap
         ["Flyout.HeaderDivider"] = Argb(0x26000000),
         ["Flyout.ButtonBackground"] = Argb(0x14000000),
         ["Flyout.ButtonBackgroundHover"] = Argb(0x26000000),
-    };
+        ["Shelf.ChromeBackground"] = GlassInk(0x0A),           // opaque plate under header/footer text
+        ["Dialog.Background"] = Argb(0xFFF7F7FA),
+        ["Dialog.Foreground"] = Argb(0xFF1C1C1E),
+        ["Dialog.SubForeground"] = Argb(0xFF48484E),
+        ["Dialog.Border"] = Argb(0x1F000000),
+        ["Dialog.BorderHover"] = Argb(0x55000000),
+        ["Dialog.ControlBackground"] = Argb(0xFFFFFFFF),
+        ["Dialog.ButtonBackground"] = Argb(0xFFE9E9EE),
+        ["Dialog.Error"] = Argb(0xFFB3261E),
+        ["Dialog.NavBackground"] = Argb(0xFFEBEBF0),
+        ["Dialog.NavHover"] = Argb(0x0F000000),
+        ["Dialog.ItemHighlight"] = Argb(0xFFDCDCE3),
+        ["Dialog.ItemHover"] = Argb(0x14000000),
+        ["Dialog.CheckedBackground"] = Argb(0x26000000),
+        ["Dialog.FocusStroke"] = Argb(0xB31C1C1E),
+        ["Dialog.KnobPressed"] = Argb(0xFF000000),
+        ["Dialog.SwatchBorder"] = Argb(0x33000000),
+    }
+    .WithKindCards(
+        text: 0xFFE4ECF7, link: 0xFFE2F1EA, image: 0xFFF7E8DA, files: 0xFFECE6F5, hoverOverlay: Argb(0x0A000000));
+
+    // Per-kind card grounds are opaque; the hover is a fixed black (glass) or white (dark) overlay flattened onto them.
+    private static Dictionary<string, Color> WithKindCards(this Dictionary<string, Color> map,
+        uint text, uint link, uint image, uint files, Color hoverOverlay)
+    {
+        foreach (var (kind, v) in new[] { ("Text", text), ("Link", link), ("Image", image), ("Files", files) })
+        {
+            var bg = Argb(v);
+            map["Card.Background." + kind] = bg;
+            map["Card.HoverBackground." + kind] = Composite(hoverOverlay, bg);
+        }
+        return map;
+    }
 
     /// <summary>Writes every color of the theme into <paramref name="resources"/> as a frozen
     /// SolidColorBrush under its key. DynamicResource users repaint on the dictionary change.</summary>
