@@ -179,8 +179,9 @@ public class ShelfThemeMapTests
         foreach (var bgKey in new[] { "Dialog.Background", "Dialog.ControlBackground", "Dialog.ButtonBackground", "Dialog.NavBackground", "Dialog.ItemHighlight" })
             foreach (var fgKey in new[] { "Dialog.Foreground", "Dialog.SubForeground", "Dialog.Error" })
             {
-                // Sub text and error text are never drawn on nav/button/highlight rows; check them on the grounds only.
-                if (fgKey != "Dialog.Foreground" && bgKey is "Dialog.NavBackground" or "Dialog.ItemHighlight" or "Dialog.ButtonBackground") continue;
+                // Error text is never drawn on nav/button/highlight rows; sub text is drawn on nav (unselected nav buttons).
+                if (fgKey == "Dialog.Error" && bgKey is "Dialog.NavBackground" or "Dialog.ItemHighlight" or "Dialog.ButtonBackground") continue;
+                if (fgKey == "Dialog.SubForeground" && bgKey is "Dialog.ItemHighlight" or "Dialog.ButtonBackground") continue;
                 var r = ShelfThemeMap.ContrastRatio(map[fgKey], map[bgKey]);
                 Assert.True(r >= 4.5, $"{fgKey} on {bgKey}: {r:F2}");
             }

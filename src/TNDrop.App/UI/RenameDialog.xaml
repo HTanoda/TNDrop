@@ -23,8 +23,7 @@
         <!--
             Shared FocusVisualStyle (same as EditDialog.xaml's own Dlg.FocusVisual): WPF's
             default FocusVisualStyle draws its dashed keyboard-focus adorner with a
-            SystemColors-tracking brush, near-invisible against this window's permanent
-            #FF1A1A1F background. This dialog is reached by Tab as a real keyboard path, so a
+            SystemColors-tracking brush, near-invisible against the theme's dialog background. This dialog is reached by Tab as a real keyboard path, so a
             visible ring matters here too. Applied below to the TextBox and Dlg.Button.
         -->
         <Style x:Key="Dlg.FocusVisual">

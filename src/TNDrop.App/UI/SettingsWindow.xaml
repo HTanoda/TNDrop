@@ -36,23 +36,18 @@
                 <ResourceDictionary Source="Scrollbars.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-        <!-- Hover-state border/stroke brighten, shared by every hover-only-highlight control in
-             this window (ComboBoxToggle, and Task F's CheckBox/RadioButton) so the three don't
-             each carry their own copy of the same literal. -->
-
         <!--
             Shared FocusVisualStyle (Task B, v1.4): WPF's own default FocusVisualStyle draws its
             dashed keyboard-focus adorner with {DynamicResource SystemColors.ControlTextBrushKey},
-            which tracks the OS theme, not this window's own permanent dark palette - on a
+            which tracks the OS theme, not this window's own theme palette - on a
             light-theme OS (the department default) that resolves to near-black, invisible against
-            this window's #FF1A1A1F background. Confirmed in the v1.3 final review as the one
+            the theme's dialog background (Dialog.Background). Confirmed in the v1.3 final review as the one
             deliberate leftover from the Task F black-text sweep: FocusVisualStyle is an adorner
             resolved by the focus-visual layer outside the control's own ControlTemplate, so the
             grep-based black-pixel sweep that caught every other literal-black label never saw it.
             One Style, referenced by a FocusVisualStyle Setter on every focusable control's own
             Style below (CheckBox/RadioButton/ComboBox/Slider/Settings.NavButton) rather than each
-            one carrying its own copy - same one-shared-resource precedent as Settings.Border and
-            Settings.HoverBorder above. Negative margin expands the adorner rectangle outward from
+            one carrying its own copy. Negative margin expands the adorner rectangle outward from
             the adorned control's own bounds (WPF resolves FocusVisualStyle against an
             AdornedElementPlaceholder sized to the control's render bounds), so the ring sits just
             outside each control instead of overlapping its own label/glyph.
@@ -81,7 +76,7 @@
             box/check colors are fixed light-UI hex values (#FFF0F0F0 fill, #FFACACAC border,
             #FFDCECFC/#FF7EB4EA hover, #FFDAECFC/#FF569DE5 drag) baked for a light window, not
             SystemColors exactly but just as theme-fixed and just as wrong sitting on this
-            window's permanent #FF1A1A1F dark background - a plain white box glaring out of a
+            window's themed dialog background - a plain white box glaring out of a
             dark checkbox row. No TemplatePartAttribute is declared on CheckBox (confirmed via
             reflection), so this template owes no PART_ name.
         -->
@@ -320,11 +315,11 @@
             inheritable property whose OWN CLR default is a fixed Brushes.Black (confirmed via a
             throwaway reflection probe - not a SystemColors DynamicResource, so it does not track
             the OS theme at all), and this key-styled Style completely replaces the file's
-            unkeyed/implicit "Style TargetType=TextBlock" (Settings.Foreground) rather than
+            unkeyed/implicit "Style TargetType=TextBlock" (Dialog.Foreground) rather than
             inheriting from it - an explicit Style="{StaticResource ...}" bypasses implicit-style
             lookup entirely, so nothing here fell back to that default either. Every one of this
             window's section headers (自動削除, 履歴の容量, エッジ, モニター, ...) was rendering
-            literal black text on the #FF1A1A1F background - confirmed empirically: a probe
+            literal black text on the dark dialog background - confirmed empirically: a probe
             script that flags every literal (0,0,0) pixel in a rendered screenshot lit up exactly
             these labels, on every one of the three category pages, and only these labels. This
             is the single highest-impact fix in the Task F sweep.
@@ -462,9 +457,8 @@
         <!-- Bordered content-area action button (v1.6 Task 8), for OpenBackupDialogButton: distinct
              from Settings.NavButton above (that one is the borderless left-sidebar nav item).
              Same shape as BackupDialog.xaml's own Dlg.Button - bordered box, hover-brightened
-             border, half-opacity when disabled - rebuilt against this window's own Settings.*
-             resources (Foreground/Border/HoverBorder/FocusVisual) instead of BackupDialog's Dlg.*
-             ones, since the two windows keep separate resource dictionaries. -->
+             border, half-opacity when disabled - built on the shared Dialog.* theme brushes
+             plus this window's Settings.FocusVisual. -->
         <Style x:Key="Settings.Button" TargetType="Button">
             <Setter Property="Background" Value="{DynamicResource Dialog.ButtonBackground}" />
             <Setter Property="Foreground" Value="{DynamicResource Dialog.Foreground}" />

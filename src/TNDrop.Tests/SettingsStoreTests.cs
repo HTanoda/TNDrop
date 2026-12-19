@@ -245,10 +245,11 @@ public class SettingsStoreTests : IDisposable
     public void ShelfThemeAndHotKey_RoundTrip()
     {
         var store = new SettingsStore(_dir);
-        store.Save(new AppSettings { ShelfTheme = ShelfTheme.Glass, ShelfHotKey = ShelfHotKey.CtrlAltX });
+        store.Save(new AppSettings { ShelfTheme = ShelfTheme.Dark, ShelfHotKey = ShelfHotKey.CtrlAltX });
 
+        // Glass is the default, so only a saved Dark proves the value is read back (spec 3.4).
         var s = store.Load();
-        Assert.Equal(ShelfTheme.Glass, s.ShelfTheme);
+        Assert.Equal(ShelfTheme.Dark, s.ShelfTheme);
         Assert.Equal(ShelfHotKey.CtrlAltX, s.ShelfHotKey);
     }
 

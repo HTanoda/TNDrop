@@ -52,7 +52,7 @@
                  Focusable=False so a click never steals keyboard focus. -->
             <!-- v1.9: ChromeBackground plate behind the header row (opaque in glass so the title and
                  icons read on the thin ground, transparent in dark). Border has no padding, so the
-                 row keeps its size and position. -->
+                 row keeps its size (the plate only adds Padding 6,2 around it). -->
             <Border Grid.Row="0" Margin="0,0,0,10" CornerRadius="10"
                     Background="{DynamicResource Shelf.ChromeBackground}" Padding="6,2">
             <Grid>
@@ -345,7 +345,10 @@
                  (toggled in code-behind, see UpdateSelectionBar; every other imperative on/off
                  switch in this window, e.g. UpdatePinnedVisibility, follows the same pattern
                  rather than a XAML binding+converter for a single boolean). -->
-            <Grid x:Name="SelectionBar" Grid.Row="5" Margin="0,0,0,10" Visibility="Collapsed">
+            <!-- v1.9: the plate is the named, toggled element, so it collapses together with the bar. -->
+            <Border x:Name="SelectionBar" Grid.Row="5" Margin="0,0,0,10" CornerRadius="8"
+                    Background="{DynamicResource Shelf.ChromeBackground}" Padding="6,4" Visibility="Collapsed">
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -364,6 +367,7 @@
                            FontSize="{DynamicResource CardSmallFontSize}"
                            Foreground="{DynamicResource Shelf.SubForeground}" />
             </Grid>
+            </Border>
 
             <Border Grid.Row="6" Margin="0,10,0,0" CornerRadius="8"
                     Background="{DynamicResource Shelf.ChromeBackground}" Padding="6,4">
