@@ -75,9 +75,6 @@ public class ShelfThemeMapTests
                 // Known gap (reported in the v1.9 final review): the pre-v1.9 dark flyout sub text under
                 // the row hover is ~2.6:1 on black and ~2.2:1 on white. Dark values are frozen in v1.9, so it is not asserted.
                 if (name == "Flyout.SubForeground on flyout (hover=True)") continue;
-                // Known gap (v1.9 revision): dark Card.SubForeground #A5A5AD on the fixed dark Link and Image hover
-                // (#243530 + white 6%: 4.40:1; #3A2E25 + white 6%: 4.49:1). Both values are fixed by the design, so it is not asserted.
-                if (name.StartsWith("Card.SubForeground on Card.HoverBackground.Link") || name.StartsWith("Card.SubForeground on Card.HoverBackground.Image")) continue;
                 Assert.True(ratio >= 4.5, $"{name} on {backdrop}: {ratio:F2}");
             }
     }
@@ -135,8 +132,8 @@ public class ShelfThemeMapTests
         Assert.Equal(C("#FFF7E8DA"), g["Card.Background.Image"]);
         Assert.Equal(C("#FFECE6F5"), g["Card.Background.Files"]);
         Assert.Equal(C("#FF26303F"), d["Card.Background.Text"]);
-        Assert.Equal(C("#FF243530"), d["Card.Background.Link"]);
-        Assert.Equal(C("#FF3A2E25"), d["Card.Background.Image"]);
+        Assert.Equal(C("#FF23332F"), d["Card.Background.Link"]);
+        Assert.Equal(C("#FF392E25"), d["Card.Background.Image"]);
         Assert.Equal(C("#FF312A3E"), d["Card.Background.Files"]);
         Assert.Equal(C("#00000000"), d["Shelf.ChromeBackground"]);
     }
@@ -155,8 +152,6 @@ public class ShelfThemeMapTests
                 foreach (var fg in new[] { "Card.Foreground", "Card.SubForeground" })
                 {
                     var r = ShelfThemeMap.ContrastRatio(map[fg], bg);
-                    // Known gap: dark SubForeground on dark Link hover is 4.40:1 (fixed values, see the worst-backdrop test).
-                    if (theme == ShelfTheme.Dark && fg == "Card.SubForeground" && (kind is "Link" or "Image") && prefix == "Card.HoverBackground.") continue;
                     Assert.True(r >= 4.5, $"{fg} on {prefix}{kind}: {r:F2}");
                 }
             }

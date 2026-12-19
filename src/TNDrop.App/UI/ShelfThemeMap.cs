@@ -130,7 +130,7 @@ public static class ShelfThemeMap
         ["Dialog.SwatchBorder"] = Argb(0x33FFFFFF),            // color swatch outline
     }
     .WithKindCards(
-        text: 0xFF26303F, link: 0xFF243530, image: 0xFF3A2E25, files: 0xFF312A3E, hoverOverlay: Argb(0x0FFFFFFF));
+        text: 0xFF26303F, link: 0xFF23332F, image: 0xFF392E25, files: 0xFF312A3E, hoverOverlay: Argb(0x0FFFFFFF));
 
     private static Dictionary<string, Color> Glass(bool transparencyEnabled) => new Dictionary<string, Color>
     {
