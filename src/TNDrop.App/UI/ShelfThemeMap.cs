@@ -130,7 +130,8 @@ public static class ShelfThemeMap
         ["Dialog.SwatchBorder"] = Argb(0x33FFFFFF),            // color swatch outline
     }
     .WithKindCards(
-        text: 0xFF26303F, link: 0xFF23332F, image: 0xFF392E25, files: 0xFF312A3E, hoverOverlay: Argb(0x0FFFFFFF));
+        text: 0xFF26303F, link: 0xFF23332F, image: 0xFF392E25, files: 0xFF312A3E, hoverOverlay: Argb(0x0FFFFFFF),
+        activeText: 0xFF3D5575, activeLink: 0xFF3A5A50, activeImage: 0xFF6B5038, activeFiles: 0xFF54466E);
 
     private static Dictionary<string, Color> Glass(bool transparencyEnabled) => new Dictionary<string, Color>
     {
@@ -140,7 +141,7 @@ public static class ShelfThemeMap
         ["Shelf.IncognitoBorder"] = Argb(0xFF9B7BD0),
         ["Shelf.Foreground"] = Argb(0xFF1C1C1E),
         ["Shelf.SubForeground"] = Argb(0xFF48484E),
-        ["Shelf.Placeholder"] = Argb(0xFF6E6E73),
+        ["Shelf.Placeholder"] = Argb(0xFF5C5C62),              // was #6E6E73: 3.99:1 on the search box
         ["Shelf.StatusForeground"] = Argb(0xFF8A3C05),
         ["Shelf.ControlBackground"] = GlassInk(0x14),
         ["Shelf.ActiveButtonBackground"] = Argb(0x26000000),
@@ -195,17 +196,24 @@ public static class ShelfThemeMap
         ["Dialog.SwatchBorder"] = Argb(0x33000000),
     }
     .WithKindCards(
-        text: 0xFFE4ECF7, link: 0xFFE2F1EA, image: 0xFFF7E8DA, files: 0xFFECE6F5, hoverOverlay: Argb(0x0A000000));
+        text: 0xFFE4ECF7, link: 0xFFE2F1EA, image: 0xFFF7E8DA, files: 0xFFECE6F5, hoverOverlay: Argb(0x0A000000),
+        activeText: 0xFFA9C2E6, activeLink: 0xFFA6D3BF, activeImage: 0xFFEBBF9C, activeFiles: 0xFFC6B6E4);
 
     // Per-kind card grounds are opaque; the hover is a fixed black (glass) or white (dark) overlay flattened onto them.
+    // The active filter tab of a kind uses the same hue, darker on glass and lighter on dark.
     private static Dictionary<string, Color> WithKindCards(this Dictionary<string, Color> map,
-        uint text, uint link, uint image, uint files, Color hoverOverlay)
+        uint text, uint link, uint image, uint files, Color hoverOverlay,
+        uint activeText, uint activeLink, uint activeImage, uint activeFiles)
     {
-        foreach (var (kind, v) in new[] { ("Text", text), ("Link", link), ("Image", image), ("Files", files) })
+        foreach (var (kind, v, active) in new[]
+        {
+            ("Text", text, activeText), ("Link", link, activeLink), ("Image", image, activeImage), ("Files", files, activeFiles),
+        })
         {
             var bg = Argb(v);
             map["Card.Background." + kind] = bg;
             map["Card.HoverBackground." + kind] = Composite(hoverOverlay, bg);
+            map["Tab.ActiveBackground." + kind] = Argb(active);
         }
         return map;
     }

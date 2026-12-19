@@ -54,7 +54,7 @@
                  icons read on the thin ground, transparent in dark). Border has no padding, so the
                  row keeps its size and position. -->
             <Border Grid.Row="0" Margin="0,0,0,10" CornerRadius="10"
-                    Background="{DynamicResource Shelf.ChromeBackground}">
+                    Background="{DynamicResource Shelf.ChromeBackground}" Padding="6,2">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -196,7 +196,7 @@
             </Grid>
 
             <Border Grid.Row="2" Margin="0,0,0,10" CornerRadius="8"
-                    Background="{DynamicResource Shelf.ChromeBackground}">
+                    Background="{DynamicResource Shelf.ChromeBackground}" Padding="6,6,0,0">
             <WrapPanel x:Name="FilterTabs"
                        Orientation="Horizontal">
                 <Button x:Name="FilterAllButton" Style="{StaticResource FilterTabButtonStyle}" Margin="0,0,6,6" />
@@ -366,7 +366,7 @@
             </Grid>
 
             <Border Grid.Row="6" Margin="0,10,0,0" CornerRadius="8"
-                    Background="{DynamicResource Shelf.ChromeBackground}">
+                    Background="{DynamicResource Shelf.ChromeBackground}" Padding="6,4">
             <Grid x:Name="Footer">
                 <!-- Two columns rather than one overlapping cell: the status line has to trim
                      against the Clear button instead of sliding underneath it, and that needs a

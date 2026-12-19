@@ -177,6 +177,7 @@
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding Kind}" Value="Text" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Background" Value="{DynamicResource Card.Background.Text}" />
                         </MultiDataTrigger>
@@ -184,6 +185,7 @@
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding Kind}" Value="Link" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Background" Value="{DynamicResource Card.Background.Link}" />
                         </MultiDataTrigger>
@@ -191,6 +193,7 @@
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding Kind}" Value="Image" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Background" Value="{DynamicResource Card.Background.Image}" />
                         </MultiDataTrigger>
@@ -198,6 +201,7 @@
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding Kind}" Value="Files" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Background" Value="{DynamicResource Card.Background.Files}" />
                         </MultiDataTrigger>
@@ -208,6 +212,7 @@
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding Kind}" Value="Text" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
                                 <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Background" Value="{DynamicResource Card.HoverBackground.Text}" />
@@ -216,6 +221,7 @@
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding Kind}" Value="Link" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
                                 <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Background" Value="{DynamicResource Card.HoverBackground.Link}" />
@@ -224,6 +230,7 @@
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding Kind}" Value="Image" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
                                 <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Background" Value="{DynamicResource Card.HoverBackground.Image}" />
@@ -232,6 +239,7 @@
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding Kind}" Value="Files" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
                                 <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Background" Value="{DynamicResource Card.HoverBackground.Files}" />
@@ -947,7 +955,9 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Card.HoverBackground}" />
+                            <!-- Tag holds the hover brush (set per tab in ShelfWindow.UpdateFilterTabs as a
+                                 resource reference, so it follows the theme). Per-kind tabs hover in their kind color. -->
+                            <Setter TargetName="Bg" Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

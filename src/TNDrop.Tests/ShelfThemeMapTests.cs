@@ -186,6 +186,72 @@ public class ShelfThemeMapTests
             }
     }
 
+    private static double Lum(Color c)
+    {
+        static double Lin(byte v) { var s = v / 255.0; return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4); }
+        return 0.2126 * Lin(c.R) + 0.7152 * Lin(c.G) + 0.0722 * Lin(c.B);
+    }
+
+    [Theory]
+    [InlineData(ShelfTheme.Dark)]
+    [InlineData(ShelfTheme.Glass)]
+    public void KindTabs_MeetContrast(ShelfTheme theme)
+    {
+        var map = ShelfThemeMap.Resolve(theme, true);
+        foreach (var kind in Kinds)
+        {
+            var bg = map["Tab.ActiveBackground." + kind];
+            Assert.Equal(0xFF, bg.A);
+            var r = ShelfThemeMap.ContrastRatio(map["Tab.ActiveForeground"], bg);
+            Assert.True(r >= 4.5, $"Tab.ActiveForeground on Tab.ActiveBackground.{kind}: {r:F2}");
+        }
+    }
+
+    [Theory]
+    [InlineData(ShelfTheme.Dark)]
+    [InlineData(ShelfTheme.Glass)]
+    public void KindTabs_ActiveIsDistinct(ShelfTheme theme)
+    {
+        var map = ShelfThemeMap.Resolve(theme, true);
+        foreach (var kind in Kinds)
+        {
+            var active = Lum(map["Tab.ActiveBackground." + kind]);
+            foreach (var other in new[] { "Card.Background.", "Card.HoverBackground." })
+            {
+                var o = Lum(map[other + kind]);
+                var ratio = (Math.Max(active, o) + 0.05) / (Math.Min(active, o) + 0.05);
+                Assert.True(ratio >= 1.15, $"active tab vs {other}{kind}: {ratio:F2}");
+            }
+        }
+    }
+
+    // Visibility of the chrome on glass: the search box, the header icons (they use Card.Foreground,
+    // see Header.IconButtonStyle and ShelfWindow.xaml) and the pinned header (Card.Foreground on the chrome plate).
+    [Fact]
+    public void GlassChrome_ControlsAreVisible()
+    {
+        var map = ShelfThemeMap.Resolve(ShelfTheme.Glass, true);
+        foreach (var incognito in new[] { false, true })
+        {
+            // Worst case: the thin ground over black.
+            var panel = ShelfThemeMap.Composite(ShelfThemeMap.PanelColor(ShelfTheme.Glass, incognito, true), Black);
+            var plate = ShelfThemeMap.Composite(map["Shelf.ChromeBackground"], panel);
+            var control = ShelfThemeMap.Composite(map["Shelf.ControlBackground"], plate);
+            foreach (var fg in new[] { "Shelf.Foreground", "Shelf.Placeholder" })
+            {
+                var r = ShelfThemeMap.ContrastRatio(map[fg], control);
+                Assert.True(r >= 4.5, $"{fg} on search box (incognito={incognito}): {r:F2}");
+            }
+            foreach (var fg in new[] { "Card.Foreground", "Card.SelectedAccent", "Incognito.Accent" })
+            {
+                var r = ShelfThemeMap.ContrastRatio(map[fg], plate);
+                Assert.True(r >= 3.0, $"header icon {fg} on chrome (incognito={incognito}): {r:F2}");
+            }
+            var rh = ShelfThemeMap.ContrastRatio(map["Card.Foreground"], plate);
+            Assert.True(rh >= 4.5, $"pinned header text on chrome (incognito={incognito}): {rh:F2}");
+        }
+    }
+
     [Fact]
     public void ContrastRatio_KnownPair()
     {

@@ -47,8 +47,6 @@ public partial class ShelfWindow : Window
     private static readonly Duration SlideOutDuration = new(TimeSpan.FromMilliseconds(180));
 
     // v1.9: theme colors are resource keys (ShelfThemeMap); these read the current theme's brush.
-    private Brush ActiveTabBackground => (Brush)FindResource("Tab.ActiveBackground");
-    private Brush ActiveTabForeground => (Brush)FindResource("Tab.ActiveForeground");
     private Brush TabBadgeBackground => (Brush)FindResource("Tab.BadgeBackground");
 
     /// <summary>Panel border while an acceptable external drag hovers over the shelf (Task 13).</summary>
@@ -958,18 +956,33 @@ public partial class ShelfWindow : Window
         {
             tab.Button.Content = BuildTabContent(tab.Label, tab.Count());
 
+            // Resource references (not FindResource values) so the colors follow a theme switch by themselves.
+            // Tag carries the hover brush for the style's hover trigger; "All" keeps the plain card colors.
+            var kind = KindOfFilter(tab.Filter);
+            tab.Button.SetResourceReference(TagProperty, kind is null ? "Card.HoverBackground" : "Card.HoverBackground." + kind);
             if (tab.Filter == _shelfViewModel.Filter)
             {
-                tab.Button.Background = ActiveTabBackground;
-                tab.Button.Foreground = ActiveTabForeground;
+                tab.Button.SetResourceReference(BackgroundProperty, kind is null ? "Tab.ActiveBackground" : "Tab.ActiveBackground." + kind);
+                tab.Button.SetResourceReference(ForegroundProperty, "Tab.ActiveForeground");
             }
             else
             {
-                tab.Button.ClearValue(BackgroundProperty);
+                if (kind is null) tab.Button.ClearValue(BackgroundProperty);
+                else tab.Button.SetResourceReference(BackgroundProperty, "Card.Background." + kind);
                 tab.Button.ClearValue(ForegroundProperty);
             }
         }
     }
+
+    /// <summary>The theme-key suffix (the ClipKind name) of a kind filter; null for "All".</summary>
+    private static string? KindOfFilter(CardFilter filter) => filter switch
+    {
+        CardFilter.Text => "Text",
+        CardFilter.Links => "Link",
+        CardFilter.Images => "Image",
+        CardFilter.Files => "Files",
+        _ => null,
+    };
 
     private object BuildTabContent(string label, int count)
     {
