@@ -476,7 +476,8 @@ public partial class App : System.Windows.Application
             // until the app is polled again, since no further Changed event is coming to hide it
             // a second time. Gated here rather than in FullscreenDetector itself, which only
             // tracks fullscreen state and has no opinion on hover.
-            if (app._fullscreenDetector?.IsFullscreen != true)
+            if (EdgeTriggerRule.ShouldShow(true, app._fullscreenDetector?.IsFullscreen == true,
+                    app._shelf is not null && app._shelf.IsVisible))
             {
                 app._edgeTrigger?.Show();
             }
@@ -548,13 +549,14 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        if (_shelf is not null && _shelf.IsVisible)
-        {
-            _edgeTrigger.Hide();
-        }
-        else if (Settings.HoverEnabled)
+        if (EdgeTriggerRule.ShouldShow(Settings.HoverEnabled, _fullscreenDetector?.IsFullscreen == true,
+                _shelf is not null && _shelf.IsVisible))
         {
             _edgeTrigger.Show();
+        }
+        else
+        {
+            _edgeTrigger.Hide();
         }
     }
 
@@ -962,7 +964,7 @@ public partial class App : System.Windows.Application
             _edgeTrigger?.Hide();
             FileLogger.Instance?.Info(Module, "fullscreen detected; hiding the edge trigger (capture continues)");
         }
-        else if (Settings.HoverEnabled)
+        else if (EdgeTriggerRule.ShouldShow(Settings.HoverEnabled, false, _shelf is not null && _shelf.IsVisible))
         {
             _edgeTrigger?.Show();
             FileLogger.Instance?.Info(Module, "fullscreen ended; restoring the edge trigger");
