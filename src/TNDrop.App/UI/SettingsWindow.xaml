@@ -633,6 +633,17 @@
                         </StackPanel>
 
                         <StackPanel Style="{StaticResource Settings.FieldGroup}">
+                            <TextBlock x:Name="HotKeyLabelText" Style="{StaticResource Settings.SectionLabel}" />
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="HotKeyCtrlShiftXRadio" GroupName="ShelfHotKey" />
+                                <RadioButton x:Name="HotKeyCtrlAltXRadio" GroupName="ShelfHotKey" />
+                                <RadioButton x:Name="HotKeyOffRadio" GroupName="ShelfHotKey" />
+                            </StackPanel>
+                            <TextBlock x:Name="HotKeyDescText" Style="{StaticResource Settings.HintText}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="HotKeyStatusText" Style="{StaticResource Settings.HintText}" TextWrapping="Wrap" Visibility="Collapsed" />
+                        </StackPanel>
+
+                        <StackPanel Style="{StaticResource Settings.FieldGroup}">
                             <TextBlock x:Name="RetractDelayLabelText" Style="{StaticResource Settings.SectionLabel}" />
                             <Slider x:Name="RetractDelaySlider" Width="320" HorizontalAlignment="Left" />
                             <TextBlock x:Name="RetractDelayValueText" Style="{StaticResource Settings.HintText}" />

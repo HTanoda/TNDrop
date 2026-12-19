@@ -164,6 +164,20 @@ public partial class SettingsWindow : Window
         WireCheckBox(PasteOnClickCheckBox, settings.PasteOnClick, global::TNDrop.App.SetPasteOnClick);
         WireCheckBox(HoverCheckBox, settings.HoverEnabled, global::TNDrop.App.SetHoverEnabled);
 
+        // シェルフを開くキー (v1.9): IsChecked を先に決めてから Checked を結ぶ (TextScale と同じ)。
+        HotKeyLabelText.Text = Strings.SettingsShelfHotKey;
+        HotKeyDescText.Text = Strings.SettingsShelfHotKeyDesc;
+        HotKeyCtrlShiftXRadio.Content = "Ctrl+Shift+X";
+        HotKeyCtrlAltXRadio.Content = "Ctrl+Alt+X";
+        HotKeyOffRadio.Content = Strings.SettingsShelfHotKeyOff;
+        HotKeyCtrlShiftXRadio.IsChecked = settings.ShelfHotKey == ShelfHotKey.CtrlShiftX;
+        HotKeyCtrlAltXRadio.IsChecked = settings.ShelfHotKey == ShelfHotKey.CtrlAltX;
+        HotKeyOffRadio.IsChecked = settings.ShelfHotKey == ShelfHotKey.Off;
+        HotKeyCtrlShiftXRadio.Checked += (_, _) => OnShelfHotKeyChanged(ShelfHotKey.CtrlShiftX);
+        HotKeyCtrlAltXRadio.Checked += (_, _) => OnShelfHotKeyChanged(ShelfHotKey.CtrlAltX);
+        HotKeyOffRadio.Checked += (_, _) => OnShelfHotKeyChanged(ShelfHotKey.Off);
+        ShowHotKeyStatus(global::TNDrop.App.ShelfHotKeyStatus);
+
         // 自動バックアップ (v1.6 Task 8): トグルは永続化のみ (App.SetAutoBackupEnabled)。ボタンは
         // トレイの「データのバックアップ・移行...」と同じ単一インスタンスの入口 (App.OpenBackupDialog)
         // を通す -- ここから直接 new BackupDialog() しない。
@@ -629,6 +643,28 @@ public partial class SettingsWindow : Window
         IndicatorOpacityValueText.Opacity = enabled ? 1.0 : 0.4;
         IndicatorOpacityDescText.IsEnabled = enabled;
         IndicatorOpacityDescText.Opacity = enabled ? 1.0 : 0.4;
+    }
+
+    private void OnShelfHotKeyChanged(ShelfHotKey key)
+    {
+        if (_initializing)
+        {
+            return;
+        }
+
+        ShowHotKeyStatus(global::TNDrop.App.SetShelfHotKey(key));
+    }
+
+    private void ShowHotKeyStatus(HotKeyRegistration status)
+    {
+        var text = status switch
+        {
+            HotKeyRegistration.InUse => Strings.SettingsShelfHotKeyInUse,
+            HotKeyRegistration.Failed => Strings.SettingsShelfHotKeyFailed,
+            _ => null,
+        };
+        HotKeyStatusText.Text = text ?? string.Empty;
+        HotKeyStatusText.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnTextScaleChanged(TextScale scale)

@@ -182,6 +182,11 @@ internal static class Strings
     public static string SettingsShelfThemeDesc => Get(nameof(SettingsShelfThemeDesc));
     public static string SettingsShelfThemeDark => Get(nameof(SettingsShelfThemeDark));
     public static string SettingsShelfThemeGlass => Get(nameof(SettingsShelfThemeGlass));
+    public static string SettingsShelfHotKey => Get(nameof(SettingsShelfHotKey));
+    public static string SettingsShelfHotKeyDesc => Get(nameof(SettingsShelfHotKeyDesc));
+    public static string SettingsShelfHotKeyOff => Get(nameof(SettingsShelfHotKeyOff));
+    public static string SettingsShelfHotKeyInUse => Get(nameof(SettingsShelfHotKeyInUse));
+    public static string SettingsShelfHotKeyFailed => Get(nameof(SettingsShelfHotKeyFailed));
     public static string SettingsIndicatorEnabledDesc => Get(nameof(SettingsIndicatorEnabledDesc));
     public static string SettingsIndicatorStyleDesc => Get(nameof(SettingsIndicatorStyleDesc));
     public static string SettingsLanguageDesc => Get(nameof(SettingsLanguageDesc));

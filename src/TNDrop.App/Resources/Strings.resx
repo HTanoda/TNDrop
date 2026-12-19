@@ -470,6 +470,21 @@
   <data name="SettingsShelfThemeGlass" xml:space="preserve">
     <value>ガラス</value>
   </data>
+  <data name="SettingsShelfHotKey" xml:space="preserve">
+    <value>シェルフを開くキー</value>
+  </data>
+  <data name="SettingsShelfHotKeyDesc" xml:space="preserve">
+    <value>もう一度押すと閉じます。</value>
+  </data>
+  <data name="SettingsShelfHotKeyOff" xml:space="preserve">
+    <value>なし</value>
+  </data>
+  <data name="SettingsShelfHotKeyInUse" xml:space="preserve">
+    <value>このキーは他のアプリが使用中です。別のキーを選んでください。</value>
+  </data>
+  <data name="SettingsShelfHotKeyFailed" xml:space="preserve">
+    <value>このキーを登録できませんでした。</value>
+  </data>
   <data name="SettingsIndicatorEnabledDesc" xml:space="preserve">
     <value>コピーが完了したときに、画面の端で短く光らせて知らせます</value>
   </data>

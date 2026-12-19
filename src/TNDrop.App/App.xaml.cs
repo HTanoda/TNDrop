@@ -38,6 +38,7 @@ public partial class App : System.Windows.Application
     private TrayIcon? _trayIcon;
     private ShelfWindow? _shelf;
     private EdgeTriggerWindow? _edgeTrigger;
+    private GlobalHotKey? _hotKey;
     private CapturePipeline? _pipeline;
     private AutoDeleteService? _autoDelete;
     private FullscreenDetector? _fullscreenDetector;
@@ -285,6 +286,20 @@ public partial class App : System.Windows.Application
                 _edgeTrigger.Show();
             }
 
+            // (6b) Shelf hotkey (v1.9). Created after the shelf exists (settings load runs before it).
+            // A failure here is logged and startup goes on; _hotKey stays null and the settings page
+            // reports Failed (see ShelfHotKeyStatus).
+            try
+            {
+                _hotKey = new GlobalHotKey(FileLogger.Instance);
+                _hotKey.Pressed += OnHotKeyPressed;
+                _hotKey.SetKey(Settings.ShelfHotKey);
+            }
+            catch (Exception ex)
+            {
+                FileLogger.Instance?.Error(Module, "shelf hotkey setup failed; continuing without it", ex);
+            }
+
             // (7) Auto-delete: purge once immediately (stale items left over from a previous
             // session that never ran long enough to hit the 10-minute tick), then start the
             // recurring cycle. Off (the default) makes RunOnce/the tick a no-op either way.
@@ -329,8 +344,18 @@ public partial class App : System.Windows.Application
         }
     }
 
+    private void OnHotKeyPressed() => _shelf?.ToggleFromHotKey();
+
     protected override void OnExit(ExitEventArgs e)
     {
+        // Hotkey first: no key press may reach a shelf that is being torn down. Dispose unregisters.
+        if (_hotKey is not null)
+        {
+            _hotKey.Pressed -= OnHotKeyPressed;
+            try { _hotKey.Dispose(); } catch (Exception ex) { FileLogger.Instance?.Warn(Module, $"hotkey dispose failed: {ex.Message}"); }
+            _hotKey = null;
+        }
+
         // Static, process-wide events: must be unsubscribed explicitly. Left subscribed, they
         // would keep this (about-to-be-collected) App instance alive from SystemEvents' side and,
         // for anything that fires after Monitor is disposed below, throw/log against a dead
@@ -780,6 +805,29 @@ public partial class App : System.Windows.Application
             app._shelf?.ApplyTheme(value);
         }
     }
+
+    /// <summary>
+    /// Saves the shelf hotkey and (re)registers it. Saving and registering are independent: a save
+    /// failure is handled by SaveSettings as usual, and a registration failure is only reported
+    /// through the return value. With no live hotkey (creation failed) a non-Off choice is Failed,
+    /// never silently "none".
+    /// </summary>
+    public static HotKeyRegistration SetShelfHotKey(ShelfHotKey value)
+    {
+        Settings.ShelfHotKey = value;
+        SaveSettings();
+
+        return (System.Windows.Application.Current as App)?._hotKey?.SetKey(value)
+            ?? (value == ShelfHotKey.Off ? HotKeyRegistration.Off : HotKeyRegistration.Failed);
+    }
+
+    /// <summary>
+    /// Current registration result. When the hotkey object does not exist (creation failed) this is
+    /// Failed unless the setting is Off, so a failure never looks like "no key".
+    /// </summary>
+    public static HotKeyRegistration ShelfHotKeyStatus =>
+        (System.Windows.Application.Current as App)?._hotKey?.Current
+        ?? (Settings.ShelfHotKey == ShelfHotKey.Off ? HotKeyRegistration.Off : HotKeyRegistration.Failed);
 
     public static void SetIndicatorStyle(IndicatorStyle value)
     {
@@ -1279,6 +1327,9 @@ public partial class App : System.Windows.Application
 
             // (5a) シェルフの背景テーマ (SetShelfTheme 相当)。
             app._shelf?.ApplyTheme(Settings.ShelfTheme);
+
+            // (5aa) シェルフを開くキー (OnStartup の SetKey 相当)。
+            app._hotKey?.SetKey(Settings.ShelfHotKey);
 
             // (5b) ホバー起動の表示状態 (SetHoverEnabled の伝播部分)。ApplySettings は位置しか
             //      直さないので、復元でホバーが OFF になった場合にバンドを引っ込めるのはここ。
