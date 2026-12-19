@@ -234,10 +234,10 @@ public class SettingsStoreTests : IDisposable
 
     // v1.9: シェルフのテーマと呼び出しキー。
     [Fact]
-    public void NewSettings_DefaultsToDarkAndCtrlShiftX()
+    public void NewSettings_DefaultsToGlassAndCtrlShiftX()
     {
         var s = new AppSettings();
-        Assert.Equal(ShelfTheme.Dark, s.ShelfTheme);
+        Assert.Equal(ShelfTheme.Glass, s.ShelfTheme);
         Assert.Equal(ShelfHotKey.CtrlShiftX, s.ShelfHotKey);
     }
 
@@ -260,7 +260,7 @@ public class SettingsStoreTests : IDisposable
 
         var s = new SettingsStore(_dir).Load();
         Assert.Equal(EdgeSide.Right, s.Edge);
-        Assert.Equal(ShelfTheme.Dark, s.ShelfTheme);
+        Assert.Equal(ShelfTheme.Glass, s.ShelfTheme);
         Assert.Equal(ShelfHotKey.CtrlShiftX, s.ShelfHotKey);
     }
 
