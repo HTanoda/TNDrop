@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using TNDrop.Services;
 
@@ -35,7 +37,12 @@ public sealed class SettingsStore
                 WriteIndented = true,
                 Converters = { new JsonStringEnumConverter() }
             };
-            var settings = JsonSerializer.Deserialize<AppSettings>(json, options) ?? new AppSettings();
+            var node = JsonNode.Parse(json);
+            if (node is JsonObject obj)
+            {
+                RemoveInvalidEnumValues(obj);
+            }
+            var settings = node.Deserialize<AppSettings>(options) ?? new AppSettings();
 
             // Clamp regardless of where the value came from: a settings.json hand-edited (or
             // left over from a build with a different allowed range) could carry a HistoryCapacity
@@ -62,6 +69,45 @@ public sealed class SettingsStore
             FileLogger.Instance?.Warn("settings", "settings.json was corrupt; using defaults");
             return new AppSettings();
         }
+    }
+
+    /// <summary>
+    /// enum 項目の値が未知の名前・未定義の数値・null・別の型のとき、その項目を JSON から外す。
+    /// 外した項目は AppSettings の初期値のまま残るので、壊れた 1 項目のために設定全体
+    /// (シークレットモードなど) を初期値へ戻さずに済む。AppSettings の enum 項目を反射で
+    /// 全部見るので、enum 項目を足したときにここを直す必要はない。
+    /// JsonStringEnumConverter に任せないのは、未定義の数値 (99) をそのまま通し、
+    /// "Left, Right" のような組み合わせの文字列も受け付けるため。
+    /// </summary>
+    private static void RemoveInvalidEnumValues(JsonObject obj)
+    {
+        foreach (var p in typeof(AppSettings).GetProperties())
+        {
+            if (!p.PropertyType.IsEnum || !obj.TryGetPropertyValue(p.Name, out var value))
+            {
+                continue;
+            }
+            if (!IsValidEnumValue(p.PropertyType, value))
+            {
+                obj.Remove(p.Name);
+                FileLogger.Instance?.Warn("settings", $"settings.json の {p.Name} が不正なので既定値に戻しました");
+            }
+        }
+    }
+
+    private static bool IsValidEnumValue(Type enumType, JsonNode? value)
+    {
+        if (value is not JsonValue v)
+        {
+            return false;
+        }
+        if (v.TryGetValue<string>(out var name))
+        {
+            return Enum.GetNames(enumType).Any(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+        }
+        return v.GetValueKind() == JsonValueKind.Number
+            && v.TryGetValue<int>(out var number)
+            && Enum.IsDefined(enumType, number);
     }
 
     /// <summary>

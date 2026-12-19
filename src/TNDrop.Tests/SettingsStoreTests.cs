@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text.Json.Nodes;
 using TNDrop.Core;
 
 public class SettingsStoreTests : IDisposable
@@ -247,5 +250,77 @@ public class SettingsStoreTests : IDisposable
         var s = new AppSettings();
         Assert.True(s.AutoBackupEnabled);
         Assert.Equal("", s.LastAutoBackupDate);
+    }
+
+    // 不正な enum 値は、その項目だけを既定値に戻し、ほかの設定を保つ。
+    // AppSettings の enum 項目を反射で全部拾うので、後から足した enum 項目も自動で対象になる。
+    private static readonly PropertyInfo[] EnumProps =
+        typeof(AppSettings).GetProperties().Where(p => p.PropertyType.IsEnum).ToArray();
+
+    public static TheoryData<string, string> BadEnumCases()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var p in EnumProps)
+            foreach (var bad in new[] { "\"Bogus\"", "99", "-1", "null", "1.5", "\"\"", "true", "{}", "\"1\"" })
+                data.Add(p.Name, bad);
+        return data;
+    }
+
+    // 全 enum 項目を既定と違う有効な値にし、シークレットモードなども既定から外した設定。
+    private static JsonObject NonDefaultSettings()
+    {
+        var obj = new JsonObject
+        {
+            ["IncognitoMode"] = true,
+            ["HistoryCapacity"] = 250,
+            ["Language"] = "en",
+        };
+        var defaults = new AppSettings();
+        foreach (var p in EnumProps)
+        {
+            var def = p.GetValue(defaults)!;
+            obj[p.Name] = Enum.GetNames(p.PropertyType).First(n => n != def.ToString());
+        }
+        return obj;
+    }
+
+    [Theory]
+    [MemberData(nameof(BadEnumCases))]
+    public void Load_resets_only_the_bad_enum_field_and_keeps_the_rest(string prop, string badJson)
+    {
+        var obj = NonDefaultSettings();
+        obj[prop] = JsonNode.Parse(badJson);
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, "settings.json"), obj.ToJsonString());
+
+        var s = new SettingsStore(_dir).Load();
+
+        var defaults = new AppSettings();
+        foreach (var p in EnumProps)
+        {
+            var expected = p.Name == prop
+                ? p.GetValue(defaults)
+                : Enum.Parse(p.PropertyType, obj[p.Name]!.GetValue<string>());
+            Assert.Equal(expected, p.GetValue(s));
+        }
+        Assert.True(s.IncognitoMode);
+        Assert.Equal(250, s.HistoryCapacity);
+        Assert.Equal("en", s.Language);
+    }
+
+    // 有効な値 (名前の大小文字違い・定義済みの数値) は従来どおり読める。
+    [Fact]
+    public void Load_accepts_case_insensitive_names_and_defined_numbers()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, "settings.json"),
+            """{ "Edge": "right", "TriggerAlign": 2, "IndicatorStyle": "PULSE", "IncognitoMode": true }""");
+
+        var s = new SettingsStore(_dir).Load();
+
+        Assert.Equal(EdgeSide.Right, s.Edge);
+        Assert.Equal(TriggerAlign.Bottom, s.TriggerAlign);
+        Assert.Equal(IndicatorStyle.Pulse, s.IndicatorStyle);
+        Assert.True(s.IncognitoMode);
     }
 }
