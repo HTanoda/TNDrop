@@ -242,13 +242,29 @@ public class ShelfThemeMapTests
                 var r = ShelfThemeMap.ContrastRatio(map[fg], control);
                 Assert.True(r >= 4.5, $"{fg} on search box (incognito={incognito}): {r:F2}");
             }
-            foreach (var fg in new[] { "Card.Foreground", "Card.SelectedAccent", "Incognito.Accent" })
+            // Icon grounds in every real state: plain, pin-on (ActiveButtonBackground), hover and
+            // pin-on hovered (the template's hover replaces the pin-on ground), all on the chrome plate.
+            var iconGrounds = new Dictionary<string, Color>
             {
-                var r = ShelfThemeMap.ContrastRatio(map[fg], plate);
-                Assert.True(r >= 3.0, $"header icon {fg} on chrome (incognito={incognito}): {r:F2}");
+                ["plain"] = plate,
+                ["pin-on"] = ShelfThemeMap.Composite(map["Shelf.ActiveButtonBackground"], plate),
+                ["hover"] = ShelfThemeMap.Composite(map["Card.ActionHover"], plate),
+            };
+            foreach (var (state, ground) in iconGrounds)
+                foreach (var fg in new[] { "Card.Foreground", "Card.SelectedAccent", "Incognito.Accent" })
+                {
+                    var r = ShelfThemeMap.ContrastRatio(map[fg], ground);
+                    Assert.True(r >= 3.0, $"header icon {fg} on {state} (incognito={incognito}): {r:F2}");
+                }
+            // Pinned header text: on the chrome plate, and on its hover ground (opaque, because the
+            // hover replaces the plate and what lies under it is the translucent pinned section).
+            var hoverGround = ShelfThemeMap.Composite(map["Shelf.ChromeHoverBackground"], panel);
+            Assert.Equal(0xFF, map["Shelf.ChromeHoverBackground"].A);
+            foreach (var (state, ground) in new[] { ("plain", plate), ("hover", hoverGround) })
+            {
+                var rh = ShelfThemeMap.ContrastRatio(map["Card.Foreground"], ground);
+                Assert.True(rh >= 4.5, $"pinned header text on {state} (incognito={incognito}): {rh:F2}");
             }
-            var rh = ShelfThemeMap.ContrastRatio(map["Card.Foreground"], plate);
-            Assert.True(rh >= 4.5, $"pinned header text on chrome (incognito={incognito}): {rh:F2}");
         }
     }
 

@@ -111,6 +111,7 @@ public static class ShelfThemeMap
         ["Flyout.ButtonBackground"] = Argb(0x33FFFFFF),        // :43
         ["Flyout.ButtonBackgroundHover"] = Argb(0x55FFFFFF),   // :44
         ["Shelf.ChromeBackground"] = Argb(0x00000000),         // dark panel is already dense
+        ["Shelf.ChromeHoverBackground"] = Argb(0x40FFFFFF),    // same as Card.ActionHover, the pre-existing dark hover
         // Dialog roles, copied from the five dialog XAMLs (Settings.* / Dlg.*).
         ["Dialog.Background"] = Argb(0xFF1A1A1F),              // Window Background
         ["Dialog.Foreground"] = Argb(0xFFF2F2F7),
@@ -159,13 +160,13 @@ public static class ShelfThemeMap
         ["Card.ActionHover"] = Argb(0x33000000),
         ["Card.PillBackground"] = Argb(0xF2FFFFFF),
         ["Card.PillSeparator"] = Argb(0x26000000),
-        ["Card.SelectedAccent"] = Argb(0xFF0A6CFF),
+        ["Card.SelectedAccent"] = Argb(0xFF0A50C8),            // was #0A6CFF: pin-on icon 2.79:1, hovered 2.46:1
         ["Tab.ActiveBackground"] = GlassInk(0x1F),
         ["Tab.ActiveForeground"] = Argb(0xFF1C1C1E),
         ["Tab.BadgeBackground"] = Argb(0x26000000),
         ["Scrollbar.Thumb"] = Argb(0x66000000),
         ["Scrollbar.ThumbHover"] = Argb(0x99000000),
-        ["Incognito.Accent"] = Argb(0xFF9333D6),
+        ["Incognito.Accent"] = Argb(0xFF7F28C0),               // was #9333D6: 3.07:1 when hovered
         ["Incognito.BadgeBackground"] = Argb(0xFFE6D9F7),
         ["Incognito.BadgeForeground"] = Argb(0xFF4A2A7A),
         ["Flyout.Background"] = Argb(0xF2FFFFFF),
@@ -178,6 +179,7 @@ public static class ShelfThemeMap
         ["Flyout.ButtonBackground"] = Argb(0x14000000),
         ["Flyout.ButtonBackgroundHover"] = Argb(0x26000000),
         ["Shelf.ChromeBackground"] = GlassInk(0x0A),           // opaque plate under header/footer text
+        ["Shelf.ChromeHoverBackground"] = GlassInk(0x1A),      // opaque hover of the pinned header (replaces the plate)
         ["Dialog.Background"] = Argb(0xFFF7F7FA),
         ["Dialog.Foreground"] = Argb(0xFF1C1C1E),
         ["Dialog.SubForeground"] = Argb(0xFF48484E),

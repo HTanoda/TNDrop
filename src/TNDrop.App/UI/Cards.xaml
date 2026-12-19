@@ -889,7 +889,8 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Card.ActionHover}" />
+                            <!-- Opaque on glass: the hover replaces the chrome plate, and under it lies the translucent pinned section. -->
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Shelf.ChromeHoverBackground}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
