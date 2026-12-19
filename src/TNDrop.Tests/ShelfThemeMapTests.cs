@@ -64,7 +64,7 @@ public class ShelfThemeMapTests
             foreach (var (name, ratio) in WorstCaseRatios(ShelfTheme.Dark, backdrop))
             {
                 // Known gap (reported in the v1.9 final review): the pre-v1.9 dark flyout sub text under
-                // the row hover is ~2.6:1 on black. Dark values are frozen in v1.9, so it is not asserted.
+                // the row hover is ~2.6:1 on black and ~2.2:1 on white. Dark values are frozen in v1.9, so it is not asserted.
                 if (name == "Flyout.SubForeground on flyout (hover=True)") continue;
                 Assert.True(ratio >= 4.5, $"{name} on {backdrop}: {ratio:F2}");
             }
