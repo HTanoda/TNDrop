@@ -19,7 +19,7 @@ public class ShelfRetractTests
         // reached the shelf yet (so no MouseEnter and no DragEnter has happened), and the ONLY
         // thing holding it open is the self-expiring grace -- which is also why IsPointerInside is
         // true. This must still arm, or nothing will ever retract the shelf.
-        Assert.True(ShelfRetract.ShouldArm(isVisible: true, pinned: false, pointerInside: true, dragOpenGraceActive: true));
+        Assert.True(ShelfRetract.ShouldArm(isVisible: true, pinned: false, pointerInside: true, expiringHoldActive: true));
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public class ShelfRetractTests
         // The next tick after the deadline passes: the grace term drops out of IsPointerInside and
         // the plain rule takes over. Same answer, reached by the other branch -- which is what makes
         // the retract actually happen on that tick.
-        Assert.True(ShelfRetract.ShouldArm(isVisible: true, pinned: false, pointerInside: false, dragOpenGraceActive: false));
+        Assert.True(ShelfRetract.ShouldArm(isVisible: true, pinned: false, pointerInside: false, expiringHoldActive: false));
     }
 
     // ---- the ordinary rule is unchanged -------------------------------------------------------
@@ -36,13 +36,13 @@ public class ShelfRetractTests
     [Fact]
     public void A_pointer_on_the_shelf_suppresses_the_countdown()
     {
-        Assert.False(ShelfRetract.ShouldArm(isVisible: true, pinned: false, pointerInside: true, dragOpenGraceActive: false));
+        Assert.False(ShelfRetract.ShouldArm(isVisible: true, pinned: false, pointerInside: true, expiringHoldActive: false));
     }
 
     [Fact]
     public void Nothing_holding_a_visible_shelf_arms_it()
     {
-        Assert.True(ShelfRetract.ShouldArm(isVisible: true, pinned: false, pointerInside: false, dragOpenGraceActive: false));
+        Assert.True(ShelfRetract.ShouldArm(isVisible: true, pinned: false, pointerInside: false, expiringHoldActive: false));
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class ShelfRetractTests
         // Reachable in practice: OnShelfDragLeave re-arms while a grace from an earlier
         // SlideInForDrag has not been cleared yet. Arming is right either way -- the tick handler
         // re-evaluates.
-        Assert.True(ShelfRetract.ShouldArm(isVisible: true, pinned: false, pointerInside: false, dragOpenGraceActive: true));
+        Assert.True(ShelfRetract.ShouldArm(isVisible: true, pinned: false, pointerInside: false, expiringHoldActive: true));
     }
 
     // ---- a hidden shelf never arms ------------------------------------------------------------
@@ -87,7 +87,21 @@ public class ShelfRetractTests
     public void A_hidden_shelf_never_arms_even_when_pinned()
     {
         Assert.False(ShelfRetract.ShouldArm(
-            isVisible: false, pinned: true, pointerInside: false, dragOpenGraceActive: false));
+            isVisible: false, pinned: true, pointerInside: false, expiringHoldActive: false));
+    }
+
+    // ---- v1.9: キーの保持も、ドラッグの猶予と同じ「期限で消える保持」 ------------------------
+
+    [Fact]
+    public void ArmsWhileHotKeyHoldIsTheOnlyHolder()
+    {
+        Assert.True(ShelfRetract.ShouldArm(true, false, pointerInside: true, expiringHoldActive: true));
+    }
+
+    [Fact]
+    public void PinnedOverridesHotKeyHold()
+    {
+        Assert.False(ShelfRetract.ShouldArm(true, true, true, true));
     }
 
     // --- v1.7.1 CursorHolds: 静止カーソルの物理チェック (設計書 §3) ---

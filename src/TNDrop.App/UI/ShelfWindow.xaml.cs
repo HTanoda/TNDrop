@@ -160,6 +160,12 @@ public partial class ShelfWindow : Window
     // arrived / the shelf has since hidden). See DragOpenGrace.
     private DateTime _dragOpenGraceUntil = DateTime.MinValue;
 
+    /// <summary>How long a shelf opened by the hotkey stays out before the pointer ever touches it (v1.9).</summary>
+    public static readonly TimeSpan HotKeyHold = TimeSpan.FromSeconds(5);
+
+    // Separate from _dragOpenGraceUntil: cleared by MouseEnter / DragEnter / hide, see ToggleFromHotKey.
+    private DateTime _hotKeyHoldUntil = DateTime.MinValue;
+
     // Stack UX (Task 14): the one expanded-stack popup, created on first use, and the card border
     // currently lit up as a merge target (null when no acceptable card drag is hovering).
     private StackFlyout? _stackFlyout;
@@ -279,7 +285,7 @@ public partial class ShelfWindow : Window
     /// -- see <see cref="DragOpenGrace"/>, which also explains why that term expires by itself.</para>
     /// </summary>
     public bool IsPointerInside =>
-        _pointerInside || _isDragging || _isDragOver || IsWithinDragOpenGrace
+        _pointerInside || _isDragging || _isDragOver || IsWithinDragOpenGrace || IsWithinHotKeyHold
         || IsStackFlyoutOpen || IsMouseOver || HasLiveKeyboardFocus;
 
     /// <summary>
@@ -300,6 +306,8 @@ public partial class ShelfWindow : Window
 
     /// <summary>True while a drag-opened shelf is still inside its <see cref="DragOpenGrace"/>.</summary>
     private bool IsWithinDragOpenGrace => DateTime.UtcNow < _dragOpenGraceUntil;
+
+    private bool IsWithinHotKeyHold => ShelfHotKeyToggle.HoldActive(DateTime.UtcNow, _hotKeyHoldUntil);
 
     private bool IsStackFlyoutOpen => _stackFlyout is not null && _stackFlyout.IsOpen;
 
@@ -576,8 +584,33 @@ public partial class ShelfWindow : Window
         BeginAnimation(LeftProperty, null);
     }
 
+    /// <summary>
+    /// v1.9: opens or closes the shelf from the global hotkey (UI thread). A hotkey open holds the
+    /// shelf for <see cref="HotKeyHold"/> so it does not retract before the pointer arrives.
+    /// </summary>
+    public void ToggleFromHotKey()
+    {
+        var action = ShelfHotKeyToggle.Decide(IsVisible, _slidingOut, _isDragging || _isDragOver);
+        switch (action)
+        {
+            case HotKeyAction.Open:
+                // Before SlideIn, not after: same reason as SlideInForDrag (arming reads IsPointerInside).
+                _hotKeyHoldUntil = DateTime.UtcNow + HotKeyHold;
+                SlideIn();
+                break;
+            case HotKeyAction.Close:
+                SlideOut();
+                break;
+            default:
+                FileLogger.Instance?.Info(Module, "hotkey ignored: a drag is in progress");
+                break;
+        }
+    }
+
     private void OnPointerEnter(object sender, System.Windows.Input.MouseEventArgs e)
     {
+        // The pointer now decides; a leftover hold would keep the shelf out ~5 s after it leaves.
+        _hotKeyHoldUntil = DateTime.MinValue;
         _pointerInside = true;
         _retractTimer.Stop();
     }
@@ -612,6 +645,7 @@ public partial class ShelfWindow : Window
         // And the drag-open grace: it is a property of THIS appearance of the shelf. Left standing,
         // it would suppress the retract of the NEXT slide-in for whatever is left of its 3 s.
         _dragOpenGraceUntil = DateTime.MinValue;
+        _hotKeyHoldUntil = DateTime.MinValue;
 
         // Same again for the two Task 14 visuals. The flyout would otherwise float over the
         // desktop with no shelf under it (and, being counted by IsPointerInside, would keep the
@@ -654,7 +688,7 @@ public partial class ShelfWindow : Window
         // exact defect the v1.2 Task B probe caught (a drag-opened shelf that armed no timer and so
         // could never notice its own grace expiring). This method is only the wiring: read the live
         // state, ask, start.
-        if (ShelfRetract.ShouldArm(IsVisible, _pinned, IsPointerInside, IsWithinDragOpenGrace))
+        if (ShelfRetract.ShouldArm(IsVisible, _pinned, IsPointerInside, IsWithinDragOpenGrace || IsWithinHotKeyHold))
         {
             _retractTimer.Start();
         }
@@ -1411,6 +1445,7 @@ public partial class ShelfWindow : Window
         // shelf from here on, so hand the job back to it. Left running, the grace would keep the
         // shelf out for the remainder of its 3 s even after the drag wandered off again.
         _dragOpenGraceUntil = DateTime.MinValue;
+        _hotKeyHoldUntil = DateTime.MinValue;
 
         ApplyDragVisual(e);
         e.Handled = true;
