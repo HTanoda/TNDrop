@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows.Media;
 using TNDrop.Core;
 using TNDrop.UI;
@@ -97,5 +98,43 @@ public class ShelfThemeMapTests
     public void ContrastRatio_KnownPair()
     {
         Assert.Equal(21.0, ShelfThemeMap.ContrastRatio(Black, White), 2);
+    }
+
+    // (file, literal) -> how many times it may appear. Each is a color that must NOT follow the theme.
+    private static readonly Dictionary<(string File, string Literal), int> AllowedLiterals = new()
+    {
+        // Dark strip on a video thumbnail and its white play glyph: the strip sits on arbitrary image
+        // pixels, so it is the same in both themes.
+        [("Cards.xaml", "#B0000000\"")] = 2,
+        // White play glyph on that strip (2) and white check mark on the selected accent (1).
+        [("Cards.xaml", "\"White\"")] = 3,
+        // Shadow color is not a theme color.
+        [("Cards.xaml", "#FF000000\"")] = 1,
+    };
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "TNDrop.sln"))) dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("TNDrop.sln not found");
+    }
+
+    [Fact]
+    public void ShelfXaml_HasNoUnthemedColorLiterals()
+    {
+        var rx = new System.Text.RegularExpressions.Regex("#[0-9A-Fa-f]{6,8}\"|\"White\"|\"Black\"");
+        var found = new Dictionary<(string, string), int>();
+        foreach (var name in new[] { "Cards.xaml", "ShelfWindow.xaml", "StackFlyout.xaml", "Scrollbars.xaml" })
+        {
+            var text = File.ReadAllText(Path.Combine(RepoRoot(), "src", "TNDrop.App", "UI", name));
+            foreach (System.Text.RegularExpressions.Match m in rx.Matches(text))
+            {
+                var k = (name, m.Value);
+                found[k] = found.GetValueOrDefault(k) + 1;
+            }
+        }
+        var bad = found.Where(kv => kv.Value > AllowedLiterals.GetValueOrDefault(kv.Key))
+            .Select(kv => $"{kv.Key.Item1} {kv.Key.Item2} x{kv.Value}").ToList();
+        Assert.True(bad.Count == 0, "unthemed literals remain: " + string.Join("; ", bad));
     }
 }

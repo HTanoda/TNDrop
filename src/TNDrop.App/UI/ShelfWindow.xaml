@@ -24,8 +24,8 @@
         </ResourceDictionary>
     </Window.Resources>
     <Border x:Name="Panel"
-            Background="#F01A1A1F"
-            BorderBrush="Transparent"
+            Background="{DynamicResource Shelf.PanelBackground}"
+            BorderBrush="{DynamicResource Shelf.PanelBorder}"
             BorderThickness="2"
             CornerRadius="0,12,12,0"
             SnapsToDevicePixels="True">
@@ -71,20 +71,20 @@
                                VerticalAlignment="Center"
                                FontSize="15"
                                FontWeight="SemiBold"
-                               Foreground="#FFF2F2F7" />
+                               Foreground="{DynamicResource Shelf.Foreground}" />
                     <!-- Incognito badge (v1.8): text, not just color, so the ON state survives
                          color-blindness and habituation - one of the three redundant signals
                          (icon tint / this badge / panel tint) the design doc calls for. -->
                     <Border x:Name="IncognitoBadge"
                             Visibility="Collapsed"
-                            Background="#FF3A2B52"
+                            Background="{DynamicResource Incognito.BadgeBackground}"
                             CornerRadius="9"
                             Padding="8,2"
                             Margin="8,0,0,0"
                             VerticalAlignment="Center">
                         <TextBlock x:Name="IncognitoBadgeText"
                                    FontSize="11"
-                                   Foreground="#FFD5B8F5" />
+                                   Foreground="{DynamicResource Incognito.BadgeForeground}" />
                     </Border>
                 </StackPanel>
 
@@ -100,11 +100,11 @@
                                    FontFamily="Segoe MDL2 Assets"
                                    FontSize="13"
                                    Text="&#xE890;"
-                                   Foreground="{StaticResource Card.Foreground}" />
+                                   Foreground="{DynamicResource Card.Foreground}" />
                         <Rectangle x:Name="HeaderIncognitoSlash"
                                    Visibility="Collapsed"
                                    Width="16" Height="1.6"
-                                   Fill="#FFBF5AF2"
+                                   Fill="{DynamicResource Incognito.Accent}"
                                    RenderTransformOrigin="0.5,0.5">
                             <Rectangle.RenderTransform>
                                 <RotateTransform Angle="-45" />
@@ -125,7 +125,7 @@
                                FontFamily="Segoe MDL2 Assets"
                                FontSize="13"
                                Text="&#xE718;"
-                               Foreground="{StaticResource Card.Foreground}" />
+                               Foreground="{DynamicResource Card.Foreground}" />
                 </Button>
 
                 <Button x:Name="HeaderSettingsButton"
@@ -151,10 +151,10 @@
                 <TextBox x:Name="SearchBox"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          Padding="8,6,34,6"
-                         Background="#2A2A31"
+                         Background="{DynamicResource Shelf.ControlBackground}"
                          BorderThickness="0"
-                         Foreground="#FFF2F2F7"
-                         CaretBrush="#FFF2F2F7"
+                         Foreground="{DynamicResource Shelf.Foreground}"
+                         CaretBrush="{DynamicResource Shelf.Foreground}"
                          FontSize="{DynamicResource CardFontSize}">
                     <TextBox.Resources>
                         <Style TargetType="Border">
@@ -166,7 +166,7 @@
                            Margin="10,0,0,0"
                            VerticalAlignment="Center"
                            FontSize="{DynamicResource CardFontSize}"
-                           Foreground="#FF6B6B73"
+                           Foreground="{DynamicResource Shelf.Placeholder}"
                            IsHitTestVisible="False" />
 
                 <!-- Search clear button (v1.2 Task F): shown only while SearchBox has text (see
@@ -221,8 +221,8 @@
                  separating the pinned column from CardsList's Grid.Row="4" below. Both stay inside
                  the #0D-#14 / #22FFFFFF restraint budget for a business app on a dark shelf. -->
             <Border x:Name="PinnedSection" Grid.Row="3" Margin="0,0,0,6" Visibility="Collapsed"
-                    Background="#12FFFFFF" CornerRadius="8"
-                    BorderThickness="0,0,0,1" BorderBrush="#22FFFFFF">
+                    Background="{DynamicResource Shelf.PinnedSectionBackground}" CornerRadius="8"
+                    BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Shelf.PinnedSectionBorder}">
                 <StackPanel Margin="6,4,6,6">
                     <Button x:Name="PinnedHeaderButton" Style="{StaticResource Pinned.HeaderButtonStyle}">
                         <Grid>
@@ -352,7 +352,7 @@
                            HorizontalAlignment="Right"
                            VerticalAlignment="Center"
                            FontSize="{DynamicResource CardSmallFontSize}"
-                           Foreground="#FFA5A5AD" />
+                           Foreground="{DynamicResource Shelf.SubForeground}" />
             </Grid>
 
             <Grid x:Name="Footer" Grid.Row="6" Margin="0,10,0,0">
@@ -377,7 +377,7 @@
                            VerticalAlignment="Center"
                            Margin="2,0,8,0"
                            FontSize="{DynamicResource CardSmallFontSize}"
-                           Foreground="{StaticResource Card.SubForeground}"
+                           Foreground="{DynamicResource Card.SubForeground}"
                            TextTrimming="CharacterEllipsis"
                            IsHitTestVisible="False" />
 
@@ -393,7 +393,7 @@
                            VerticalAlignment="Center"
                            Margin="2,0,8,0"
                            FontSize="{DynamicResource CardSmallFontSize}"
-                           Foreground="#FFFF9F4A"
+                           Foreground="{DynamicResource Shelf.StatusForeground}"
                            TextTrimming="CharacterEllipsis"
                            IsHitTestVisible="False"
                            Visibility="Collapsed" />
@@ -401,8 +401,8 @@
                         Grid.Column="1"
                         Padding="10,6"
                         HorizontalAlignment="Right"
-                        Background="#2A2A31"
-                        Foreground="#FFF2F2F7"
+                        Background="{DynamicResource Shelf.ControlBackground}"
+                        Foreground="{DynamicResource Shelf.Foreground}"
                         BorderThickness="0"
                         Cursor="Hand">
                     <Button.Resources>

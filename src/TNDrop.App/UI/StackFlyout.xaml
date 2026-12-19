@@ -31,17 +31,8 @@
     -->
 
     <Popup.Resources>
-        <SolidColorBrush x:Key="Flyout.Background" Color="#F02A2A31" />
-        <SolidColorBrush x:Key="Flyout.Border" Color="#40FFFFFF" />
-        <SolidColorBrush x:Key="Flyout.Foreground" Color="#FFF2F2F7" />
-        <SolidColorBrush x:Key="Flyout.SubForeground" Color="#FFA5A5AD" />
         <!-- Missing files stay readable but visibly inert: the user still needs to recognise which
              entry has gone before deciding to split or delete it. -->
-        <SolidColorBrush x:Key="Flyout.MissingForeground" Color="#FF6B6B73" />
-        <SolidColorBrush x:Key="Flyout.RowHover" Color="#40FFFFFF" />
-        <SolidColorBrush x:Key="Flyout.HeaderDivider" Color="#26FFFFFF" />
-        <SolidColorBrush x:Key="Flyout.ButtonBackground" Color="#33FFFFFF" />
-        <SolidColorBrush x:Key="Flyout.ButtonBackgroundHover" Color="#55FFFFFF" />
 
         <!-- Overwritten in the constructor with Strings.FlyoutSplitOneTooltip - see the class
              comment above for why a DynamicResource (not x:Static) carries a resx string here. -->
@@ -55,8 +46,8 @@
                  so focus on this button counts as the shelf's IsKeyboardFocusWithin (see
                  ShelfFocus). Same convention as Flyout.RowActionButtonStyle below. -->
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="Background" Value="{StaticResource Flyout.ButtonBackground}" />
-            <Setter Property="Foreground" Value="{StaticResource Flyout.Foreground}" />
+            <Setter Property="Background" Value="{DynamicResource Flyout.ButtonBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource Flyout.Foreground}" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="Padding" Value="10,5" />
             <Setter Property="Cursor" Value="Hand" />
@@ -78,7 +69,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Root" Property="Background"
-                                        Value="{StaticResource Flyout.ButtonBackgroundHover}" />
+                                        Value="{DynamicResource Flyout.ButtonBackgroundHover}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -92,7 +83,7 @@
              would reflow the row every time the pointer crossed it. -->
         <Style x:Key="Flyout.RowActionButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{StaticResource Flyout.SubForeground}" />
+            <Setter Property="Foreground" Value="{DynamicResource Flyout.SubForeground}" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Width" Value="24" />
             <Setter Property="Height" Value="24" />
@@ -123,7 +114,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Root" Property="Background"
-                                        Value="{StaticResource Flyout.ButtonBackgroundHover}" />
+                                        Value="{DynamicResource Flyout.ButtonBackgroundHover}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -132,8 +123,8 @@
         </Style>
     </Popup.Resources>
 
-    <Border Background="{StaticResource Flyout.Background}"
-            BorderBrush="{StaticResource Flyout.Border}"
+    <Border Background="{DynamicResource Flyout.Background}"
+            BorderBrush="{DynamicResource Flyout.Border}"
             BorderThickness="1"
             CornerRadius="10"
             Padding="6"
@@ -162,11 +153,11 @@
                            FontSize="12"
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"
-                           Foreground="{StaticResource Flyout.Foreground}" />
+                           Foreground="{DynamicResource Flyout.Foreground}" />
 
                 <Button x:Name="UngroupAllButton"
                         Grid.Column="1"
-                        Style="{StaticResource Flyout.HeaderButtonStyle}"
+                        Style="{DynamicResource Flyout.HeaderButtonStyle}"
                         Click="OnUngroupAllClick" />
             </Grid>
 
@@ -176,7 +167,7 @@
             <Border Grid.Row="1"
                     Height="1"
                     Margin="4,0,4,4"
-                    Background="{StaticResource Flyout.HeaderDivider}" />
+                    Background="{DynamicResource Flyout.HeaderDivider}" />
 
             <!-- Capped to roughly 10 rows (Scrollbars.xaml's own comment documents exactly what a
                  ScrollViewer added here must do: merge that dictionary explicitly in its own
@@ -232,7 +223,7 @@
                                                Text="{Binding FileName}"
                                                ToolTip="{Binding Path}"
                                                FontSize="12"
-                                               Foreground="{StaticResource Flyout.Foreground}"
+                                               Foreground="{DynamicResource Flyout.Foreground}"
                                                TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center" />
 
@@ -241,7 +232,7 @@
                                                Text="{Binding SizeText}"
                                                FontSize="11"
                                                Margin="10,0,0,0"
-                                               Foreground="{StaticResource Flyout.SubForeground}"
+                                               Foreground="{DynamicResource Flyout.SubForeground}"
                                                VerticalAlignment="Center" />
 
                                     <!-- Explicit "split this one off" (v1.3 Task C): fires the SAME
@@ -256,7 +247,7 @@
                                          "send this out" rather than "remove this". -->
                                     <Button x:Name="RowSplitButton"
                                             Grid.Column="3"
-                                            Style="{StaticResource Flyout.RowActionButtonStyle}"
+                                            Style="{DynamicResource Flyout.RowActionButtonStyle}"
                                             Content="&#8599;"
                                             Click="OnRowSplitButtonClick" />
                                 </Grid>
@@ -265,9 +256,9 @@
                             <DataTemplate.Triggers>
                                 <DataTrigger Binding="{Binding Exists}" Value="False">
                                     <Setter TargetName="RowName" Property="Foreground"
-                                            Value="{StaticResource Flyout.MissingForeground}" />
+                                            Value="{DynamicResource Flyout.MissingForeground}" />
                                     <Setter TargetName="RowSize" Property="Foreground"
-                                            Value="{StaticResource Flyout.MissingForeground}" />
+                                            Value="{DynamicResource Flyout.MissingForeground}" />
                                     <Setter TargetName="RowIcon" Property="Opacity" Value="0.6" />
                                     <Setter TargetName="RowThumbnail" Property="Opacity" Value="0.6" />
                                     <!-- Nothing to split off a file that is already gone. -->
@@ -279,7 +270,7 @@
                                 </DataTrigger>
                                 <Trigger SourceName="RowRoot" Property="IsMouseOver" Value="True">
                                     <Setter TargetName="RowRoot" Property="Background"
-                                            Value="{StaticResource Flyout.RowHover}" />
+                                            Value="{DynamicResource Flyout.RowHover}" />
                                     <Setter TargetName="RowSplitButton" Property="Opacity" Value="1" />
                                     <Setter TargetName="RowSplitButton" Property="IsHitTestVisible" Value="True" />
                                 </Trigger>

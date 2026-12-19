@@ -176,6 +176,10 @@ public partial class App : System.Windows.Application
             // change, see its doc comment.
             TextScaleMap.Apply(Settings.TextScale, Resources);
 
+            // v1.9: dark palette in App resources before any window exists. It is the default
+            // for the dialogs' scrollbars and for any window built before its own theme is applied.
+            ShelfThemeMap.Apply(ShelfTheme.Dark, true, Resources);
+
             // v1.5: 自動開始デフォルト有効化の一回限り移行。自己修復より前に走らせることで、
             // 移行で ON になった分もこの同じ起動内でレジストリ Run 値まで書かれる。
             if (SettingsMigration.ApplyAutoStartDefault(Settings))
