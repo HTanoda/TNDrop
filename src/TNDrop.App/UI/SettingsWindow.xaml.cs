@@ -488,6 +488,15 @@ public partial class SettingsWindow : Window
         TextScaleMediumRadio.Checked += (_, _) => OnTextScaleChanged(TextScale.Medium);
         TextScaleLargeRadio.Checked += (_, _) => OnTextScaleChanged(TextScale.Large);
 
+        ShelfThemeLabelText.Text = Strings.SettingsShelfTheme;
+        ShelfThemeDescText.Text = Strings.SettingsShelfThemeDesc;
+        ShelfThemeDarkRadio.Content = Strings.SettingsShelfThemeDark;
+        ShelfThemeGlassRadio.Content = Strings.SettingsShelfThemeGlass;
+        ShelfThemeDarkRadio.IsChecked = settings.ShelfTheme == ShelfTheme.Dark;
+        ShelfThemeGlassRadio.IsChecked = settings.ShelfTheme == ShelfTheme.Glass;
+        ShelfThemeDarkRadio.Checked += (_, _) => OnShelfThemeChanged(ShelfTheme.Dark);
+        ShelfThemeGlassRadio.Checked += (_, _) => OnShelfThemeChanged(ShelfTheme.Glass);
+
         // Indicator on/off (v1.2 Task E), placed above the style picker: turning it off disables
         // (greys out) the style radios below since a style choice is moot when nothing is ever
         // going to flash -- see UpdateIndicatorStyleEnabled.
@@ -630,6 +639,16 @@ public partial class SettingsWindow : Window
         }
 
         global::TNDrop.App.SetTextScale(scale);
+    }
+
+    private void OnShelfThemeChanged(ShelfTheme theme)
+    {
+        if (_initializing)
+        {
+            return;
+        }
+
+        global::TNDrop.App.SetShelfTheme(theme);
     }
 
     /// <summary>Applies the style, then plays the very same test flash a real capture would --

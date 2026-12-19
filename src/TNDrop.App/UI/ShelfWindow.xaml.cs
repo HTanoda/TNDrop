@@ -46,16 +46,20 @@ public partial class ShelfWindow : Window
     private static readonly Duration SlideInDuration = new(TimeSpan.FromMilliseconds(250));
     private static readonly Duration SlideOutDuration = new(TimeSpan.FromMilliseconds(180));
 
-    private static readonly Brush ActiveTabBackground = Freeze(new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x42)));
-    private static readonly Brush ActiveTabForeground = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF7)));
-    private static readonly Brush TabBadgeBackground = Freeze(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)));
+    // v1.9: theme colors are resource keys (ShelfThemeMap); these read the current theme's brush.
+    private Brush ActiveTabBackground => (Brush)FindResource("Tab.ActiveBackground");
+    private Brush ActiveTabForeground => (Brush)FindResource("Tab.ActiveForeground");
+    private Brush TabBadgeBackground => (Brush)FindResource("Tab.BadgeBackground");
 
     /// <summary>Panel border while an acceptable external drag hovers over the shelf (Task 13).</summary>
-    private static readonly Brush DropAcceptBorderBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x0A, 0x84, 0xFF)));
+    private Brush DropAcceptBorderBrush => (Brush)FindResource("Card.SelectedAccent");
+
+    private ShelfTheme _theme = ShelfTheme.Dark;
+    private bool _transparency = true;
 
     /// <summary>Panel border the rest of the time. A field, not the Brushes.Transparent constant
     /// inline, only so every reset goes through one named value.</summary>
-    private static readonly Brush DropIdleBorderBrush = System.Windows.Media.Brushes.Transparent;
+    private Brush DropIdleBorderBrush => (Brush)FindResource("Shelf.PanelBorder");
 
     /// <summary>How long the inline status line (a failed copy/drag) stays up.</summary>
     private static readonly TimeSpan StatusDuration = TimeSpan.FromSeconds(2.5);
@@ -85,7 +89,7 @@ public partial class ShelfWindow : Window
     private const string CardRootName = "CardRoot";
 
     /// <summary>Border of a card that would accept the card currently being dragged over it (Task 14).</summary>
-    private static readonly Brush MergeAcceptBorderBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x0A, 0x84, 0xFF)));
+    private Brush MergeAcceptBorderBrush => (Brush)FindResource("Card.SelectedAccent");
 
     /// <summary>Border of a card the rest of the time. Matches Cards.xaml's CardRoot BorderBrush.</summary>
     private static readonly Brush CardIdleBorderBrush = System.Windows.Media.Brushes.Transparent;
@@ -933,7 +937,7 @@ public partial class ShelfWindow : Window
         }
     }
 
-    private static object BuildTabContent(string label, int count)
+    private object BuildTabContent(string label, int count)
     {
         var panel = new StackPanel { Orientation = Orientation.Horizontal };
         panel.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
@@ -1508,6 +1512,8 @@ public partial class ShelfWindow : Window
             CursorInSplitZone = () => IsCursorInSplitZone(StackGestures.SplitEdgeBandDip),
             CursorOverShelf = IsCursorOverShelf,
         };
+
+        ShelfThemeMap.Apply(_theme, _transparency, flyout.Resources);
 
         flyout.FileActivated += OnStackFileActivated;
         flyout.SplitRequested += OnStackSplitRequested;
@@ -2342,12 +2348,35 @@ public partial class ShelfWindow : Window
     // truth stays App.Settings.IncognitoMode via App.SetIncognitoMode.
     private bool _incognito;
 
-    private static readonly Color PanelNormalColor = Color.FromArgb(0xF0, 0x1A, 0x1A, 0x1F);
-    private static readonly Color PanelIncognitoColor = Color.FromArgb(0xF0, 0x22, 0x1A, 0x2E);
-    private static readonly Brush IncognitoAccentBrush =
-        new SolidColorBrush(Color.FromRgb(0xBF, 0x5A, 0xF2));
-    private static readonly Brush IncognitoBorderBrush =
-        new SolidColorBrush(Color.FromRgb(0x6B, 0x4E, 0x9E));
+    private Brush IncognitoAccentBrush => (Brush)FindResource("Incognito.Accent");
+    private Brush IncognitoBorderBrush => (Brush)FindResource("Shelf.IncognitoBorder");
+
+    /// <summary>Applies the shelf theme (v1.9, design 1.3): writes the theme into this window's and
+    /// the stack flyout's Resources, re-sets the brushes the code assigns directly, and replaces the
+    /// panel ground without animation (a running color animation would keep the old theme's color).</summary>
+    public void ApplyTheme(ShelfTheme theme)
+    {
+        _theme = theme;
+        _transparency = WindowsTransparency.IsEnabled();
+
+        ShelfThemeMap.Apply(theme, _transparency, Resources);
+        if (_stackFlyout is not null)
+        {
+            ShelfThemeMap.Apply(theme, _transparency, _stackFlyout.Resources);
+        }
+
+        UpdateFilterTabs();
+        UpdatePinButtonVisual();
+        HeaderIncognitoIcon.Foreground = _incognito ? IncognitoAccentBrush : (Brush)FindResource("Card.Foreground");
+        ApplyIdleBorder();
+
+        // Null animation releases the animated value; a fresh unfrozen brush then holds the target.
+        if (Panel.Background is SolidColorBrush old)
+        {
+            old.BeginAnimation(SolidColorBrush.ColorProperty, null);
+        }
+        Panel.Background = new SolidColorBrush(ShelfThemeMap.PanelColor(_theme, _incognito, _transparency));
+    }
 
     /// <summary>トレイの SetIncognito と同型 (v1.8): 表示を合わせるだけで change イベントを
     /// 再発火しない。App.SetIncognitoMode / OnStartup / ReloadAllSettingsFromDisk の 3 箇所
@@ -2374,12 +2403,14 @@ public partial class ShelfWindow : Window
         if (Panel.Background is not SolidColorBrush brush || brush.IsFrozen)
         {
             brush = new SolidColorBrush(
-                Panel.Background is SolidColorBrush current ? current.Color : PanelNormalColor);
+                Panel.Background is SolidColorBrush current
+                    ? current.Color
+                    : ShelfThemeMap.PanelColor(_theme, false, _transparency));
             Panel.Background = brush;
         }
 
         var animation = new ColorAnimation(
-            incognito ? PanelIncognitoColor : PanelNormalColor,
+            ShelfThemeMap.PanelColor(_theme, incognito, _transparency),
             new Duration(TimeSpan.FromMilliseconds(200)))
         {
             EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
@@ -2405,7 +2436,7 @@ public partial class ShelfWindow : Window
             ? (Brush)FindResource("Card.SelectedAccent")
             : (Brush)FindResource("Card.Foreground");
         HeaderPinButton.Background = _pinned
-            ? new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF))
+            ? (Brush)FindResource("Shelf.ActiveButtonBackground")
             : System.Windows.Media.Brushes.Transparent;
     }
 

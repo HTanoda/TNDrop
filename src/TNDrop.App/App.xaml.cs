@@ -270,6 +270,7 @@ public partial class App : System.Windows.Application
             _edgeTrigger = new EdgeTriggerWindow();
 
             _shelf.ApplySettings(Settings, "startup");
+            _shelf.ApplyTheme(Settings.ShelfTheme);
             _shelf.SetIncognitoVisual(Settings.IncognitoMode);
             _shelf.IsVisibleChanged += OnShelfVisibleChanged;
 
@@ -762,6 +763,18 @@ public partial class App : System.Windows.Application
         if (System.Windows.Application.Current is App app)
         {
             TextScaleMap.Apply(value, app.Resources);
+        }
+    }
+
+    /// <summary>Saves the shelf background theme and repaints the shelf (and its open flyout) at once.</summary>
+    public static void SetShelfTheme(ShelfTheme value)
+    {
+        Settings.ShelfTheme = value;
+        SaveSettings();
+
+        if (System.Windows.Application.Current is App app)
+        {
+            app._shelf?.ApplyTheme(value);
         }
     }
 
@@ -1260,6 +1273,9 @@ public partial class App : System.Windows.Application
 
             // (5) シェルフ / トリガーの配置と保持設定 (= ReapplyPlacement の中身 = OnStartup 手順 6)。
             ReapplyPlacement();
+
+            // (5a) シェルフの背景テーマ (SetShelfTheme 相当)。
+            app._shelf?.ApplyTheme(Settings.ShelfTheme);
 
             // (5b) ホバー起動の表示状態 (SetHoverEnabled の伝播部分)。ApplySettings は位置しか
             //      直さないので、復元でホバーが OFF になった場合にバンドを引っ込めるのはここ。

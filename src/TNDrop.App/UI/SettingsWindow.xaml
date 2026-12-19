@@ -707,6 +707,15 @@
                             <TextBlock x:Name="TextScaleDescText" Style="{StaticResource Settings.HintText}" TextWrapping="Wrap" />
                         </StackPanel>
 
+                        <StackPanel Style="{StaticResource Settings.FieldGroup}">
+                            <TextBlock x:Name="ShelfThemeLabelText" Style="{StaticResource Settings.SectionLabel}" />
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="ShelfThemeDarkRadio" GroupName="ShelfTheme" />
+                                <RadioButton x:Name="ShelfThemeGlassRadio" GroupName="ShelfTheme" />
+                            </StackPanel>
+                            <TextBlock x:Name="ShelfThemeDescText" Style="{StaticResource Settings.HintText}" TextWrapping="Wrap" />
+                        </StackPanel>
+
                         <StackPanel>
                             <CheckBox x:Name="IndicatorEnabledCheckBox" Margin="0,0,0,2" />
                             <TextBlock x:Name="IndicatorEnabledDescText" Style="{StaticResource Settings.HintText}" Margin="20,0,0,14" TextWrapping="Wrap" />
