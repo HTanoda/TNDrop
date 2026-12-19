@@ -279,7 +279,8 @@ public partial class App : System.Windows.Application
             _edgeTrigger.Triggered += OnEdgeTriggered;
             _edgeTrigger.DragTriggered += OnEdgeDragTriggered;
 
-            if (Settings.HoverEnabled)
+            // The fullscreen detector is created below and the shelf is still hidden here.
+            if (EdgeTriggerRule.ShouldShow(Settings.HoverEnabled, false, false))
             {
                 _edgeTrigger.Show();
             }
@@ -1284,7 +1285,8 @@ public partial class App : System.Windows.Application
             //      フルスクリーン中に出し直さない条件も SetHoverEnabled と同一。
             if (Settings.HoverEnabled)
             {
-                if (app._fullscreenDetector?.IsFullscreen != true)
+                if (EdgeTriggerRule.ShouldShow(Settings.HoverEnabled, app._fullscreenDetector?.IsFullscreen == true,
+                        app._shelf?.IsVisible == true))
                 {
                     app._edgeTrigger?.Show();
                 }
