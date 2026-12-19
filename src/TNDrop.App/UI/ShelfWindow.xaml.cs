@@ -57,8 +57,8 @@ public partial class ShelfWindow : Window
     private ShelfTheme _theme = ShelfTheme.Dark;
     private bool _transparency = true;
 
-    /// <summary>Panel border the rest of the time. A field, not the Brushes.Transparent constant
-    /// inline, only so every reset goes through one named value.</summary>
+    /// <summary>Panel border the rest of the time. Reads the Shelf.PanelBorder theme key, so every
+    /// reset goes through one named value and follows the theme.</summary>
     private Brush DropIdleBorderBrush => (Brush)FindResource("Shelf.PanelBorder");
 
     /// <summary>How long the inline status line (a failed copy/drag) stays up.</summary>
@@ -590,7 +590,7 @@ public partial class ShelfWindow : Window
     /// </summary>
     public void ToggleFromHotKey()
     {
-        var action = ShelfHotKeyToggle.Decide(IsVisible, _slidingOut, _isDragging || _isDragOver);
+        var action = ShelfHotKeyToggle.Decide(IsVisible, _slidingOut, _isDragging || _isDragOver || IsWithinDragOpenGrace);
         switch (action)
         {
             case HotKeyAction.Open:

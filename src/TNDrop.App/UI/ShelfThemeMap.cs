@@ -121,7 +121,7 @@ public static class ShelfThemeMap
         ["Shelf.Foreground"] = Argb(0xFF1C1C1E),
         ["Shelf.SubForeground"] = Argb(0xFF48484E),
         ["Shelf.Placeholder"] = Argb(0xFF6E6E73),
-        ["Shelf.StatusForeground"] = Argb(0xFFB45309),
+        ["Shelf.StatusForeground"] = Argb(0xFF8A3C05),
         ["Shelf.ControlBackground"] = GlassInk(0x14),
         ["Shelf.ActiveButtonBackground"] = Argb(0x26000000),
         ["Shelf.PinnedSectionBackground"] = Argb(0x0D000000),

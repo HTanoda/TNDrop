@@ -303,7 +303,11 @@ public partial class App : System.Windows.Application
                 if (_hotKey is not null)
                 {
                     _hotKey.Pressed -= OnHotKeyPressed;
-                    try { _hotKey.Dispose(); } catch { }
+                    try { _hotKey.Dispose(); }
+                    catch (Exception disposeEx)
+                    {
+                        FileLogger.Instance?.Warn(Module, $"shelf hotkey cleanup failed: {disposeEx.GetType().Name}: {disposeEx.Message}");
+                    }
                     _hotKey = null;
                 }
             }
