@@ -200,8 +200,9 @@ public static class ShelfThemeMap
         ["Dialog.PositionPreview"] = Argb(0x990A5FCC),         // darker blue, readable on the light scheme
     }
     .WithKindCards(
-        text: 0xFFE4ECF7, link: 0xFFE2F1EA, image: 0xFFF7E8DA, files: 0xFFECE6F5, hoverOverlay: Argb(0x0A000000),
-        activeText: 0xFFA9C2E6, activeLink: 0xFFA6D3BF, activeImage: 0xFFEBBF9C, activeFiles: 0xFFC6B6E4);
+        // Stronger than the spec's first values (user, 2026-12-20: too pale to tell apart on glass).
+        text: 0xFFC9DBF5, link: 0xFFC6EBD7, image: 0xFFF8D6B4, files: 0xFFDDD0F2, hoverOverlay: Argb(0x0A000000),
+        activeText: 0xFFA9C2E6, activeLink: 0xFFA6D3BF, activeImage: 0xFFE0AE84, activeFiles: 0xFFBBA6DE);
 
     // Per-kind card grounds are opaque; the hover is a fixed black (glass) or white (dark) overlay flattened onto them.
     // The active filter tab of a kind uses the same hue, darker on glass and lighter on dark.

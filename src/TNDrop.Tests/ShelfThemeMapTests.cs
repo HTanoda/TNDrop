@@ -127,10 +127,10 @@ public class ShelfThemeMapTests
     {
         var g = ShelfThemeMap.Resolve(ShelfTheme.Glass, true);
         var d = ShelfThemeMap.Resolve(ShelfTheme.Dark, true);
-        Assert.Equal(C("#FFE4ECF7"), g["Card.Background.Text"]);
-        Assert.Equal(C("#FFE2F1EA"), g["Card.Background.Link"]);
-        Assert.Equal(C("#FFF7E8DA"), g["Card.Background.Image"]);
-        Assert.Equal(C("#FFECE6F5"), g["Card.Background.Files"]);
+        Assert.Equal(C("#FFC9DBF5"), g["Card.Background.Text"]);
+        Assert.Equal(C("#FFC6EBD7"), g["Card.Background.Link"]);
+        Assert.Equal(C("#FFF8D6B4"), g["Card.Background.Image"]);
+        Assert.Equal(C("#FFDDD0F2"), g["Card.Background.Files"]);
         Assert.Equal(C("#FF26303F"), d["Card.Background.Text"]);
         Assert.Equal(C("#FF23332F"), d["Card.Background.Link"]);
         Assert.Equal(C("#FF392E25"), d["Card.Background.Image"]);
