@@ -346,7 +346,7 @@ public sealed class ShelfViewModel : INotifyPropertyChanged
         // first fix attempt) let CountAll silently exceed CountText+CountLinks+CountImages+
         // CountFiles the moment anything was pinned -- the same kind of drift the rule exists to
         // prevent. Every Count* below reads only `searchedAll`, and the per-kind ones reuse the
-        // exact same IsImageEntity classification helper MatchesFilter itself uses, so a
+        // exact same CategoryOf classification MatchesFilter itself uses, so a
         // filter tab and its own badge (and the "全て" tab) can never disagree.
         //
         // NOTE this is a deliberately different scope than VisibleCount (Cards.Count +

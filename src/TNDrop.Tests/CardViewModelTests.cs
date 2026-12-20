@@ -30,6 +30,7 @@ public class CardViewModelTests
         Assert.Equal(CardFilter.Files, new CardViewModel(FilesItem(@"C:\mov\a.mp4")).Category);
         Assert.Equal(CardFilter.Files, new CardViewModel(FilesItem(@"C:\docs\a.xlsx")).Category);
         Assert.Equal(CardFilter.Files, new CardViewModel(FilesItem(@"C:\pics\a.png", @"C:\docs\b.xlsx")).Category);
+        Assert.Equal(CardFilter.Files, ShelfViewModel.CategoryOf(FilesItem()));
         Assert.Equal(CardFilter.Text, new CardViewModel(new ClipItem { Kind = ClipKind.Text, Text = "sample", CreatedAtUtc = DateTime.UtcNow }).Category);
         Assert.Equal(CardFilter.Links, new CardViewModel(new ClipItem { Kind = ClipKind.Link, Text = "https://example.invalid/", CreatedAtUtc = DateTime.UtcNow }).Category);
         Assert.Equal(CardFilter.Images, new CardViewModel(new ClipItem { Kind = ClipKind.Image, CreatedAtUtc = DateTime.UtcNow }).Category);
