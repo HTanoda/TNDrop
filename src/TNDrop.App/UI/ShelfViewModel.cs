@@ -346,7 +346,7 @@ public sealed class ShelfViewModel : INotifyPropertyChanged
         // first fix attempt) let CountAll silently exceed CountText+CountLinks+CountImages+
         // CountFiles the moment anything was pinned -- the same kind of drift the rule exists to
         // prevent. Every Count* below reads only `searchedAll`, and the per-kind ones reuse the
-        // exact same IsImageEntity classification helper MatchesFilter itself uses, so a
+        // exact same CategoryOf classification MatchesFilter itself uses, so a
         // filter tab and its own badge (and the "全て" tab) can never disagree.
         //
         // NOTE this is a deliberately different scope than VisibleCount (Cards.Count +
@@ -412,14 +412,17 @@ public sealed class ShelfViewModel : INotifyPropertyChanged
         return card;
     }
 
-    private static bool MatchesFilter(ClipItem item, CardFilter filter) => filter switch
+    private static bool MatchesFilter(ClipItem item, CardFilter filter) =>
+        filter == CardFilter.All || CategoryOf(item) == filter;
+
+    /// <summary>SINGLE RESOLUTION for "which tab does this item belong to": the filter tabs, their
+    /// badges and the per-kind card colour (<see cref="CardViewModel.Category"/>) all read this.</summary>
+    internal static CardFilter CategoryOf(ClipItem item) => item.Kind switch
     {
-        CardFilter.All => true,
-        CardFilter.Text => item.Kind == ClipKind.Text,
-        CardFilter.Links => item.Kind == ClipKind.Link,
-        CardFilter.Images => item.Kind == ClipKind.Image || IsImageEntity(item),
-        CardFilter.Files => item.Kind == ClipKind.Files && !IsImageEntity(item),
-        _ => true,
+        ClipKind.Text => CardFilter.Text,
+        ClipKind.Link => CardFilter.Links,
+        ClipKind.Image => CardFilter.Images,
+        _ => IsImageEntity(item) ? CardFilter.Images : CardFilter.Files,
     };
 
     /// <summary>

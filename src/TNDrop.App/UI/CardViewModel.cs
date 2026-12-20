@@ -70,6 +70,10 @@ public sealed class CardViewModel : INotifyPropertyChanged
 
     public ClipKind Kind => Item.Kind;
 
+    /// <summary>The filter tab this card belongs to; the per-kind card colour keys on it, so the
+    /// colour and the tab can never disagree (issue #6: an image file is 画像, not ファイル).</summary>
+    public CardFilter Category => ShelfViewModel.CategoryOf(Item);
+
     /// <summary>Snapshot of Item.Pinned taken at construction time. ShelfViewModel rebuilds cards
     /// whenever the store changes (including pin toggles), so this never goes stale in practice.</summary>
     public bool Pinned { get; }
