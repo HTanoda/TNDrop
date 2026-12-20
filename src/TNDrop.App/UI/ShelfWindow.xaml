@@ -50,11 +50,10 @@
                  in the README's own hero mockup (assets/README.html).
                  All five buttons use Header.IconButtonStyle (Cards.xaml), which sets
                  Focusable=False so a click never steals keyboard focus. -->
-            <!-- v1.9: ChromeBackground plate behind the header row (opaque in glass so the title and
-                 icons read on the thin ground, transparent in dark). Border has no padding, so the
-                 row keeps its size (the plate only adds Padding 6,2 around it). -->
-            <Border Grid.Row="0" Margin="0,0,0,10" CornerRadius="10"
-                    Background="{DynamicResource Shelf.ChromeBackground}" Padding="6,2">
+            <!-- v1.9 (spec 3.7): the header row has no plate in either theme. The title and icons sit
+                 on the panel ground, which glass blurs; the user preferred this to a plate. Padding 6,2
+                 keeps the row aligned with the plated rows below. -->
+            <Border Grid.Row="0" Margin="0,0,0,10" Padding="6,2">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />

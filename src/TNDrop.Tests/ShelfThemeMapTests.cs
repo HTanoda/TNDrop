@@ -243,20 +243,8 @@ public class ShelfThemeMapTests
                 var r = ShelfThemeMap.ContrastRatio(map[fg], control);
                 Assert.True(r >= 4.5, $"{fg} on search box (incognito={incognito}): {r:F2}");
             }
-            // Icon grounds in every real state: plain, pin-on (ActiveButtonBackground), hover and
-            // pin-on hovered (the template's hover replaces the pin-on ground), all on the chrome plate.
-            var iconGrounds = new Dictionary<string, Color>
-            {
-                ["plain"] = plate,
-                ["pin-on"] = ShelfThemeMap.Composite(map["Shelf.ActiveButtonBackground"], plate),
-                ["hover"] = ShelfThemeMap.Composite(map["Card.ActionHover"], plate),
-            };
-            foreach (var (state, ground) in iconGrounds)
-                foreach (var fg in new[] { "Card.Foreground", "Card.SelectedAccent", "Incognito.Accent" })
-                {
-                    var r = ShelfThemeMap.ContrastRatio(map[fg], ground);
-                    Assert.True(r >= 3.0, $"header icon {fg} on {state} (incognito={incognito}): {r:F2}");
-                }
+            // Header title and icons are not measured here: since spec 3.7 they sit without a plate on
+            // the blurred glass ground (the user's choice), whose colour depends on what is behind it.
             // Pinned header text: on the chrome plate, and on its hover ground (opaque, because the
             // hover replaces the plate and what lies under it is the translucent pinned section).
             var hoverGround = ShelfThemeMap.Composite(map["Shelf.ChromeHoverBackground"], panel);
