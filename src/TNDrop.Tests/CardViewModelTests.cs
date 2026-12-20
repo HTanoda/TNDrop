@@ -19,6 +19,22 @@ public class CardViewModelTests
         CreatedAtUtc = DateTime.UtcNow,
     };
 
+    // Issue #6: the card colour reads Category, the same answer the filter tabs use. An image FILE
+    // (ClipKind.Files with an image extension) is 画像 for both, not ファイル.
+    [StaFact]
+    public void Category_matches_the_filter_tab_for_every_kind()
+    {
+        Assert.Equal(CardFilter.Images, new CardViewModel(FilesItem(@"C:\pics\a.png")).Category);
+        Assert.Equal(CardFilter.Images, new CardViewModel(FilesItem(@"C:\pics\a.JPG")).Category);
+        Assert.Equal(CardFilter.Images, new CardViewModel(FilesItem(@"C:\pics\a.png", @"C:\pics\b.jpg")).Category);
+        Assert.Equal(CardFilter.Files, new CardViewModel(FilesItem(@"C:\mov\a.mp4")).Category);
+        Assert.Equal(CardFilter.Files, new CardViewModel(FilesItem(@"C:\docs\a.xlsx")).Category);
+        Assert.Equal(CardFilter.Files, new CardViewModel(FilesItem(@"C:\pics\a.png", @"C:\docs\b.xlsx")).Category);
+        Assert.Equal(CardFilter.Text, new CardViewModel(new ClipItem { Kind = ClipKind.Text, Text = "sample", CreatedAtUtc = DateTime.UtcNow }).Category);
+        Assert.Equal(CardFilter.Links, new CardViewModel(new ClipItem { Kind = ClipKind.Link, Text = "https://example.invalid/", CreatedAtUtc = DateTime.UtcNow }).Category);
+        Assert.Equal(CardFilter.Images, new CardViewModel(new ClipItem { Kind = ClipKind.Image, CreatedAtUtc = DateTime.UtcNow }).Category);
+    }
+
     [StaFact]
     public void Single_image_file_is_media_with_Image_category()
     {

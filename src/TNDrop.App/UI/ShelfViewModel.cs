@@ -412,14 +412,17 @@ public sealed class ShelfViewModel : INotifyPropertyChanged
         return card;
     }
 
-    private static bool MatchesFilter(ClipItem item, CardFilter filter) => filter switch
+    private static bool MatchesFilter(ClipItem item, CardFilter filter) =>
+        filter == CardFilter.All || CategoryOf(item) == filter;
+
+    /// <summary>SINGLE RESOLUTION for "which tab does this item belong to": the filter tabs, their
+    /// badges and the per-kind card colour (<see cref="CardViewModel.Category"/>) all read this.</summary>
+    internal static CardFilter CategoryOf(ClipItem item) => item.Kind switch
     {
-        CardFilter.All => true,
-        CardFilter.Text => item.Kind == ClipKind.Text,
-        CardFilter.Links => item.Kind == ClipKind.Link,
-        CardFilter.Images => item.Kind == ClipKind.Image || IsImageEntity(item),
-        CardFilter.Files => item.Kind == ClipKind.Files && !IsImageEntity(item),
-        _ => true,
+        ClipKind.Text => CardFilter.Text,
+        ClipKind.Link => CardFilter.Links,
+        ClipKind.Image => CardFilter.Images,
+        _ => IsImageEntity(item) ? CardFilter.Images : CardFilter.Files,
     };
 
     /// <summary>

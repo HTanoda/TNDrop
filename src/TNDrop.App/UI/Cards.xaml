@@ -168,14 +168,16 @@
                  Hover therefore always beats the kind ground. Files stacks (IsStack) have no
                  per-kind trigger and keep Card.Background / Card.HoverBackground. The hover color
                  lives here and not in the DataTemplate trigger, because a template trigger and a
-                 style trigger on the same property would have no dependable order. -->
+                 style trigger on the same property would have no dependable order.
+                 The kind is Category (the filter tab), not ClipKind: an image file counts as an
+                 image here too, so the colour always matches the tab (issue #6). -->
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Background" Value="{DynamicResource Card.Background}" />
                     <Style.Triggers>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding Kind}" Value="Text" />
+                                <Condition Binding="{Binding Category}" Value="Text" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
                                 <Condition Binding="{Binding IsTextStack}" Value="False" />
                             </MultiDataTrigger.Conditions>
@@ -183,7 +185,7 @@
                         </MultiDataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding Kind}" Value="Link" />
+                                <Condition Binding="{Binding Category}" Value="Links" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
                                 <Condition Binding="{Binding IsTextStack}" Value="False" />
                             </MultiDataTrigger.Conditions>
@@ -191,7 +193,7 @@
                         </MultiDataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding Kind}" Value="Image" />
+                                <Condition Binding="{Binding Category}" Value="Images" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
                                 <Condition Binding="{Binding IsTextStack}" Value="False" />
                             </MultiDataTrigger.Conditions>
@@ -199,7 +201,7 @@
                         </MultiDataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding Kind}" Value="Files" />
+                                <Condition Binding="{Binding Category}" Value="Files" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
                                 <Condition Binding="{Binding IsTextStack}" Value="False" />
                             </MultiDataTrigger.Conditions>
@@ -210,7 +212,7 @@
                         </Trigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding Kind}" Value="Text" />
+                                <Condition Binding="{Binding Category}" Value="Text" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
                                 <Condition Binding="{Binding IsTextStack}" Value="False" />
                                 <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
@@ -219,7 +221,7 @@
                         </MultiDataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding Kind}" Value="Link" />
+                                <Condition Binding="{Binding Category}" Value="Links" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
                                 <Condition Binding="{Binding IsTextStack}" Value="False" />
                                 <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
@@ -228,7 +230,7 @@
                         </MultiDataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding Kind}" Value="Image" />
+                                <Condition Binding="{Binding Category}" Value="Images" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
                                 <Condition Binding="{Binding IsTextStack}" Value="False" />
                                 <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
@@ -237,7 +239,7 @@
                         </MultiDataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding Kind}" Value="Files" />
+                                <Condition Binding="{Binding Category}" Value="Files" />
                                 <Condition Binding="{Binding IsStack}" Value="False" />
                                 <Condition Binding="{Binding IsTextStack}" Value="False" />
                                 <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
