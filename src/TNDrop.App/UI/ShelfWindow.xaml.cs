@@ -46,16 +46,18 @@ public partial class ShelfWindow : Window
     private static readonly Duration SlideInDuration = new(TimeSpan.FromMilliseconds(250));
     private static readonly Duration SlideOutDuration = new(TimeSpan.FromMilliseconds(180));
 
-    private static readonly Brush ActiveTabBackground = Freeze(new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x42)));
-    private static readonly Brush ActiveTabForeground = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF7)));
-    private static readonly Brush TabBadgeBackground = Freeze(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)));
+    // v1.9: theme colors are resource keys (ShelfThemeMap); these read the current theme's brush.
+    private Brush TabBadgeBackground => (Brush)FindResource("Tab.BadgeBackground");
 
     /// <summary>Panel border while an acceptable external drag hovers over the shelf (Task 13).</summary>
-    private static readonly Brush DropAcceptBorderBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x0A, 0x84, 0xFF)));
+    private Brush DropAcceptBorderBrush => (Brush)FindResource("Card.SelectedAccent");
 
-    /// <summary>Panel border the rest of the time. A field, not the Brushes.Transparent constant
-    /// inline, only so every reset goes through one named value.</summary>
-    private static readonly Brush DropIdleBorderBrush = System.Windows.Media.Brushes.Transparent;
+    private ShelfTheme _theme = ShelfTheme.Dark;
+    private bool _transparency = true;
+
+    /// <summary>Panel border the rest of the time. Reads the Shelf.PanelBorder theme key, so every
+    /// reset goes through one named value and follows the theme.</summary>
+    private Brush DropIdleBorderBrush => (Brush)FindResource("Shelf.PanelBorder");
 
     /// <summary>How long the inline status line (a failed copy/drag) stays up.</summary>
     private static readonly TimeSpan StatusDuration = TimeSpan.FromSeconds(2.5);
@@ -85,7 +87,7 @@ public partial class ShelfWindow : Window
     private const string CardRootName = "CardRoot";
 
     /// <summary>Border of a card that would accept the card currently being dragged over it (Task 14).</summary>
-    private static readonly Brush MergeAcceptBorderBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x0A, 0x84, 0xFF)));
+    private Brush MergeAcceptBorderBrush => (Brush)FindResource("Card.SelectedAccent");
 
     /// <summary>Border of a card the rest of the time. Matches Cards.xaml's CardRoot BorderBrush.</summary>
     private static readonly Brush CardIdleBorderBrush = System.Windows.Media.Brushes.Transparent;
@@ -156,6 +158,12 @@ public partial class ShelfWindow : Window
     // arrived / the shelf has since hidden). See DragOpenGrace.
     private DateTime _dragOpenGraceUntil = DateTime.MinValue;
 
+    /// <summary>How long a shelf opened by the hotkey stays out before the pointer ever touches it (v1.9).</summary>
+    public static readonly TimeSpan HotKeyHold = TimeSpan.FromSeconds(5);
+
+    // Separate from _dragOpenGraceUntil: cleared by MouseEnter / DragEnter / hide, see ToggleFromHotKey.
+    private DateTime _hotKeyHoldUntil = DateTime.MinValue;
+
     // Stack UX (Task 14): the one expanded-stack popup, created on first use, and the card border
     // currently lit up as a merge target (null when no acceptable card drag is hovering).
     private StackFlyout? _stackFlyout;
@@ -217,6 +225,7 @@ public partial class ShelfWindow : Window
         MouseLeave += OnPointerLeave;
         IsVisibleChanged += OnSelfVisibleChanged;
         DpiChanged += OnDpiChanged;
+        SizeChanged += (_, _) => RefreshBlurRegion();
 
         // Drag-IN (Task 13): AllowDrop="True" is set in XAML; these four cover the whole hover
         // lifecycle of an external drag over the shelf. Handlers on the Window itself, not on
@@ -275,7 +284,7 @@ public partial class ShelfWindow : Window
     /// -- see <see cref="DragOpenGrace"/>, which also explains why that term expires by itself.</para>
     /// </summary>
     public bool IsPointerInside =>
-        _pointerInside || _isDragging || _isDragOver || IsWithinDragOpenGrace
+        _pointerInside || _isDragging || _isDragOver || IsWithinDragOpenGrace || IsWithinHotKeyHold
         || IsStackFlyoutOpen || IsMouseOver || HasLiveKeyboardFocus;
 
     /// <summary>
@@ -296,6 +305,8 @@ public partial class ShelfWindow : Window
 
     /// <summary>True while a drag-opened shelf is still inside its <see cref="DragOpenGrace"/>.</summary>
     private bool IsWithinDragOpenGrace => DateTime.UtcNow < _dragOpenGraceUntil;
+
+    private bool IsWithinHotKeyHold => ShelfHotKeyToggle.HoldActive(DateTime.UtcNow, _hotKeyHoldUntil);
 
     private bool IsStackFlyoutOpen => _stackFlyout is not null && _stackFlyout.IsOpen;
 
@@ -322,6 +333,9 @@ public partial class ShelfWindow : Window
         // process so a "placed on ... (dpi-changed)" storm later in the same log can be read
         // against the awareness the shelf actually runs with.
         FileLogger.Instance?.Info(Module, WindowStyles.DescribeDpiAwareness(this));
+
+        // ApplyTheme may have run before the HWND existed; apply the blur now.
+        ApplyBlur();
     }
 
     private static IntPtr OnWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -405,6 +419,7 @@ public partial class ShelfWindow : Window
         Panel.CornerRadius = _edge == EdgeSide.Left
             ? new CornerRadius(0, 12, 12, 0)
             : new CornerRadius(12, 0, 0, 12);
+        RefreshBlurRegion();
 
         // Pinned accordion's scroll cap (v1.2 Task H), from the same rect the window is sized
         // from -- see PinnedMaxHeightFraction for why the section needs a ceiling at all.
@@ -572,8 +587,33 @@ public partial class ShelfWindow : Window
         BeginAnimation(LeftProperty, null);
     }
 
+    /// <summary>
+    /// v1.9: opens or closes the shelf from the global hotkey (UI thread). A hotkey open holds the
+    /// shelf for <see cref="HotKeyHold"/> so it does not retract before the pointer arrives.
+    /// </summary>
+    public void ToggleFromHotKey()
+    {
+        var action = ShelfHotKeyToggle.Decide(IsVisible, _slidingOut, _isDragging || _isDragOver || IsWithinDragOpenGrace);
+        switch (action)
+        {
+            case HotKeyAction.Open:
+                // Before SlideIn, not after: same reason as SlideInForDrag (arming reads IsPointerInside).
+                _hotKeyHoldUntil = DateTime.UtcNow + HotKeyHold;
+                SlideIn();
+                break;
+            case HotKeyAction.Close:
+                SlideOut();
+                break;
+            default:
+                FileLogger.Instance?.Info(Module, "hotkey ignored: a drag is in progress");
+                break;
+        }
+    }
+
     private void OnPointerEnter(object sender, System.Windows.Input.MouseEventArgs e)
     {
+        // The pointer now decides; a leftover hold would keep the shelf out ~5 s after it leaves.
+        _hotKeyHoldUntil = DateTime.MinValue;
         _pointerInside = true;
         _retractTimer.Stop();
     }
@@ -608,6 +648,7 @@ public partial class ShelfWindow : Window
         // And the drag-open grace: it is a property of THIS appearance of the shelf. Left standing,
         // it would suppress the retract of the NEXT slide-in for whatever is left of its 3 s.
         _dragOpenGraceUntil = DateTime.MinValue;
+        _hotKeyHoldUntil = DateTime.MinValue;
 
         // Same again for the two Task 14 visuals. The flyout would otherwise float over the
         // desktop with no shelf under it (and, being counted by IsPointerInside, would keep the
@@ -650,7 +691,7 @@ public partial class ShelfWindow : Window
         // exact defect the v1.2 Task B probe caught (a drag-opened shelf that armed no timer and so
         // could never notice its own grace expiring). This method is only the wiring: read the live
         // state, ask, start.
-        if (ShelfRetract.ShouldArm(IsVisible, _pinned, IsPointerInside, IsWithinDragOpenGrace))
+        if (ShelfRetract.ShouldArm(IsVisible, _pinned, IsPointerInside, IsWithinDragOpenGrace || IsWithinHotKeyHold))
         {
             _retractTimer.Start();
         }
@@ -735,6 +776,8 @@ public partial class ShelfWindow : Window
 
         if (_settings is not null)
             ApplySettings(_settings, "dpi-changed");
+
+        RefreshBlurRegion(e.NewDpi.DpiScaleX);
     }
 
     private bool _noopDpiNoted;
@@ -920,20 +963,35 @@ public partial class ShelfWindow : Window
         {
             tab.Button.Content = BuildTabContent(tab.Label, tab.Count());
 
+            // Resource references (not FindResource values) so the colors follow a theme switch by themselves.
+            // Tag carries the hover brush for the style's hover trigger; "All" keeps the plain card colors.
+            var kind = KindOfFilter(tab.Filter);
+            tab.Button.SetResourceReference(TagProperty, kind is null ? "Card.HoverBackground" : "Card.HoverBackground." + kind);
             if (tab.Filter == _shelfViewModel.Filter)
             {
-                tab.Button.Background = ActiveTabBackground;
-                tab.Button.Foreground = ActiveTabForeground;
+                tab.Button.SetResourceReference(BackgroundProperty, kind is null ? "Tab.ActiveBackground" : "Tab.ActiveBackground." + kind);
+                tab.Button.SetResourceReference(ForegroundProperty, "Tab.ActiveForeground");
             }
             else
             {
-                tab.Button.ClearValue(BackgroundProperty);
+                if (kind is null) tab.Button.ClearValue(BackgroundProperty);
+                else tab.Button.SetResourceReference(BackgroundProperty, "Card.Background." + kind);
                 tab.Button.ClearValue(ForegroundProperty);
             }
         }
     }
 
-    private static object BuildTabContent(string label, int count)
+    /// <summary>The theme-key suffix (the ClipKind name) of a kind filter; null for "All".</summary>
+    private static string? KindOfFilter(CardFilter filter) => filter switch
+    {
+        CardFilter.Text => "Text",
+        CardFilter.Links => "Link",
+        CardFilter.Images => "Image",
+        CardFilter.Files => "Files",
+        _ => null,
+    };
+
+    private object BuildTabContent(string label, int count)
     {
         var panel = new StackPanel { Orientation = Orientation.Horizontal };
         panel.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
@@ -1407,6 +1465,7 @@ public partial class ShelfWindow : Window
         // shelf from here on, so hand the job back to it. Left running, the grace would keep the
         // shelf out for the remainder of its 3 s even after the drag wandered off again.
         _dragOpenGraceUntil = DateTime.MinValue;
+        _hotKeyHoldUntil = DateTime.MinValue;
 
         ApplyDragVisual(e);
         e.Handled = true;
@@ -1508,6 +1567,8 @@ public partial class ShelfWindow : Window
             CursorInSplitZone = () => IsCursorInSplitZone(StackGestures.SplitEdgeBandDip),
             CursorOverShelf = IsCursorOverShelf,
         };
+
+        ShelfThemeMap.Apply(_theme, _transparency, flyout.Resources);
 
         flyout.FileActivated += OnStackFileActivated;
         flyout.SplitRequested += OnStackSplitRequested;
@@ -2342,12 +2403,78 @@ public partial class ShelfWindow : Window
     // truth stays App.Settings.IncognitoMode via App.SetIncognitoMode.
     private bool _incognito;
 
-    private static readonly Color PanelNormalColor = Color.FromArgb(0xF0, 0x1A, 0x1A, 0x1F);
-    private static readonly Color PanelIncognitoColor = Color.FromArgb(0xF0, 0x22, 0x1A, 0x2E);
-    private static readonly Brush IncognitoAccentBrush =
-        new SolidColorBrush(Color.FromRgb(0xBF, 0x5A, 0xF2));
-    private static readonly Brush IncognitoBorderBrush =
-        new SolidColorBrush(Color.FromRgb(0x6B, 0x4E, 0x9E));
+    private Brush IncognitoAccentBrush => (Brush)FindResource("Incognito.Accent");
+    private Brush IncognitoBorderBrush => (Brush)FindResource("Shelf.IncognitoBorder");
+
+    /// <summary>Applies the shelf theme (v1.9, design 1.3): writes the theme into this window's and
+    /// the stack flyout's Resources, re-sets the brushes the code assigns directly, and replaces the
+    /// panel ground without animation (a running color animation would keep the old theme's color).</summary>
+    public void ApplyTheme(ShelfTheme theme)
+    {
+        _theme = theme;
+        _transparency = WindowsTransparency.IsEnabled();
+
+        ShelfThemeMap.Apply(theme, _transparency, Resources);
+        if (_stackFlyout is not null)
+        {
+            ShelfThemeMap.Apply(theme, _transparency, _stackFlyout.Resources);
+        }
+
+        UpdateFilterTabs();
+        UpdatePinButtonVisual();
+        HeaderIncognitoIcon.Foreground = _incognito ? IncognitoAccentBrush : (Brush)FindResource("Card.Foreground");
+        ApplyIdleBorder();
+
+        ReplacePanelGround(Panel, ShelfThemeMap.PanelColor(_theme, _incognito, _transparency));
+
+        ApplyBlur();
+    }
+
+    private bool _blurred;
+
+    /// <summary>Frosted backdrop (v1.9, design 3.7): on for glass with Windows transparency on, off
+    /// otherwise. Before the HWND exists it does nothing; OnSourceInitialized applies it then.
+    /// Never throws: a failure logs "blur: failed" and leaves the current look.</summary>
+    private void ApplyBlur()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var blur = WindowBlur.ShouldBlur(_theme, _transparency);
+        var ok = WindowBlur.Apply(hwnd, blur, Panel.CornerRadius, VisualTreeHelper.GetDpi(this).DpiScaleX);
+        _blurred = blur && ok;
+        if (ok)
+        {
+            FileLogger.Instance?.Info(Module, blur ? "blur: on" : "blur: off");
+        }
+    }
+
+    /// <summary>Re-cuts the rounded region after a size, DPI or edge-side change (only while blurred).</summary>
+    private void RefreshBlurRegion(double? dpiScale = null)
+    {
+        if (!_blurred)
+        {
+            return;
+        }
+
+        var hwnd = new WindowInteropHelper(this).Handle;
+        WindowBlur.UpdateRegion(hwnd, Panel.CornerRadius, dpiScale ?? VisualTreeHelper.GetDpi(this).DpiScaleX);
+    }
+
+    /// <summary>Stops a running ground animation and puts a fresh unfrozen brush of the target color.</summary>
+    internal static void ReplacePanelGround(Border panel, Color color)
+    {
+        // Null animation releases the animated value; a fresh unfrozen brush then holds the target.
+        // A frozen brush (the theme resource, as at startup) cannot animate and throws if asked to stop.
+        if (panel.Background is SolidColorBrush { IsFrozen: false } old)
+        {
+            old.BeginAnimation(SolidColorBrush.ColorProperty, null);
+        }
+        panel.Background = new SolidColorBrush(color);
+    }
 
     /// <summary>トレイの SetIncognito と同型 (v1.8): 表示を合わせるだけで change イベントを
     /// 再発火しない。App.SetIncognitoMode / OnStartup / ReloadAllSettingsFromDisk の 3 箇所
@@ -2374,12 +2501,14 @@ public partial class ShelfWindow : Window
         if (Panel.Background is not SolidColorBrush brush || brush.IsFrozen)
         {
             brush = new SolidColorBrush(
-                Panel.Background is SolidColorBrush current ? current.Color : PanelNormalColor);
+                Panel.Background is SolidColorBrush current
+                    ? current.Color
+                    : ShelfThemeMap.PanelColor(_theme, false, _transparency));
             Panel.Background = brush;
         }
 
         var animation = new ColorAnimation(
-            incognito ? PanelIncognitoColor : PanelNormalColor,
+            ShelfThemeMap.PanelColor(_theme, incognito, _transparency),
             new Duration(TimeSpan.FromMilliseconds(200)))
         {
             EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
@@ -2405,7 +2534,7 @@ public partial class ShelfWindow : Window
             ? (Brush)FindResource("Card.SelectedAccent")
             : (Brush)FindResource("Card.Foreground");
         HeaderPinButton.Background = _pinned
-            ? new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF))
+            ? (Brush)FindResource("Shelf.ActiveButtonBackground")
             : System.Windows.Media.Brushes.Transparent;
     }
 

@@ -458,6 +458,33 @@
   <data name="SettingsTextScaleDesc" xml:space="preserve">
     <value>Adjusts the size of the text shown in the shelf.</value>
   </data>
+  <data name="SettingsShelfTheme" xml:space="preserve">
+    <value>Shelf background</value>
+  </data>
+  <data name="SettingsShelfThemeDesc" xml:space="preserve">
+    <value>Glass lets the desktop show through. It stays solid while Windows transparency effects are off.</value>
+  </data>
+  <data name="SettingsShelfThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="SettingsShelfThemeGlass" xml:space="preserve">
+    <value>Glass</value>
+  </data>
+  <data name="SettingsShelfHotKey" xml:space="preserve">
+    <value>Key to open the shelf</value>
+  </data>
+  <data name="SettingsShelfHotKeyDesc" xml:space="preserve">
+    <value>Press it again to close the shelf.</value>
+  </data>
+  <data name="SettingsShelfHotKeyOff" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="SettingsShelfHotKeyInUse" xml:space="preserve">
+    <value>Another app is already using this key. Choose a different one.</value>
+  </data>
+  <data name="SettingsShelfHotKeyFailed" xml:space="preserve">
+    <value>This key could not be registered.</value>
+  </data>
   <data name="SettingsIndicatorEnabledDesc" xml:space="preserve">
     <value>Briefly flashes at the screen edge when a copy completes.</value>
   </data>

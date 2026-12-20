@@ -38,6 +38,7 @@ public partial class App : System.Windows.Application
     private TrayIcon? _trayIcon;
     private ShelfWindow? _shelf;
     private EdgeTriggerWindow? _edgeTrigger;
+    private GlobalHotKey? _hotKey;
     private CapturePipeline? _pipeline;
     private AutoDeleteService? _autoDelete;
     private FullscreenDetector? _fullscreenDetector;
@@ -176,6 +177,11 @@ public partial class App : System.Windows.Application
             // change, see its doc comment.
             TextScaleMap.Apply(Settings.TextScale, Resources);
 
+            // v1.9 (spec 3.3): the chosen theme goes into App resources before any window exists,
+            // so the settings window and dialogs (DynamicResource Dialog.*) and their scrollbars
+            // follow it. This replaces the old "App resources are always dark" rule.
+            ShelfThemeMap.Apply(Settings.ShelfTheme, WindowsTransparency.IsEnabled(), Resources);
+
             // v1.5: 自動開始デフォルト有効化の一回限り移行。自己修復より前に走らせることで、
             // 移行で ON になった分もこの同じ起動内でレジストリ Run 値まで書かれる。
             if (SettingsMigration.ApplyAutoStartDefault(Settings))
@@ -266,6 +272,7 @@ public partial class App : System.Windows.Application
             _edgeTrigger = new EdgeTriggerWindow();
 
             _shelf.ApplySettings(Settings, "startup");
+            _shelf.ApplyTheme(Settings.ShelfTheme);
             _shelf.SetIncognitoVisual(Settings.IncognitoMode);
             _shelf.IsVisibleChanged += OnShelfVisibleChanged;
 
@@ -274,9 +281,36 @@ public partial class App : System.Windows.Application
             _edgeTrigger.Triggered += OnEdgeTriggered;
             _edgeTrigger.DragTriggered += OnEdgeDragTriggered;
 
-            if (Settings.HoverEnabled)
+            // The fullscreen detector is created below and the shelf is still hidden here.
+            if (EdgeTriggerRule.ShouldShow(Settings.HoverEnabled, false, false))
             {
                 _edgeTrigger.Show();
+            }
+
+            // (6b) Shelf hotkey (v1.9). Created after the shelf exists (settings load runs before it).
+            // A failure here is logged and startup goes on; _hotKey stays null and the settings page
+            // reports Failed (see ShelfHotKeyStatus).
+            try
+            {
+                _hotKey = new GlobalHotKey(FileLogger.Instance);
+                _hotKey.Pressed += OnHotKeyPressed;
+                _hotKey.SetKey(Settings.ShelfHotKey);
+            }
+            catch (Exception ex)
+            {
+                FileLogger.Instance?.Error(Module, "shelf hotkey setup failed; continuing without it", ex);
+
+                // A half-set-up object (Current=Off) would look like "no key" on the settings page.
+                if (_hotKey is not null)
+                {
+                    _hotKey.Pressed -= OnHotKeyPressed;
+                    try { _hotKey.Dispose(); }
+                    catch (Exception disposeEx)
+                    {
+                        FileLogger.Instance?.Warn(Module, $"shelf hotkey cleanup failed: {disposeEx.GetType().Name}: {disposeEx.Message}");
+                    }
+                    _hotKey = null;
+                }
             }
 
             // (7) Auto-delete: purge once immediately (stale items left over from a previous
@@ -323,8 +357,18 @@ public partial class App : System.Windows.Application
         }
     }
 
+    private void OnHotKeyPressed() => _shelf?.ToggleFromHotKey();
+
     protected override void OnExit(ExitEventArgs e)
     {
+        // Hotkey first: no key press may reach a shelf that is being torn down. Dispose unregisters.
+        if (_hotKey is not null)
+        {
+            _hotKey.Pressed -= OnHotKeyPressed;
+            try { _hotKey.Dispose(); } catch (Exception ex) { FileLogger.Instance?.Warn(Module, $"hotkey dispose failed: {ex.Message}"); }
+            _hotKey = null;
+        }
+
         // Static, process-wide events: must be unsubscribed explicitly. Left subscribed, they
         // would keep this (about-to-be-collected) App instance alive from SystemEvents' side and,
         // for anything that fires after Monitor is disposed below, throw/log against a dead
@@ -471,7 +515,8 @@ public partial class App : System.Windows.Application
             // until the app is polled again, since no further Changed event is coming to hide it
             // a second time. Gated here rather than in FullscreenDetector itself, which only
             // tracks fullscreen state and has no opinion on hover.
-            if (app._fullscreenDetector?.IsFullscreen != true)
+            if (EdgeTriggerRule.ShouldShow(true, app._fullscreenDetector?.IsFullscreen == true,
+                    app._shelf is not null && app._shelf.IsVisible))
             {
                 app._edgeTrigger?.Show();
             }
@@ -543,13 +588,14 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        if (_shelf is not null && _shelf.IsVisible)
-        {
-            _edgeTrigger.Hide();
-        }
-        else if (Settings.HoverEnabled)
+        if (EdgeTriggerRule.ShouldShow(Settings.HoverEnabled, _fullscreenDetector?.IsFullscreen == true,
+                _shelf is not null && _shelf.IsVisible))
         {
             _edgeTrigger.Show();
+        }
+        else
+        {
+            _edgeTrigger.Hide();
         }
     }
 
@@ -761,6 +807,43 @@ public partial class App : System.Windows.Application
         }
     }
 
+    /// <summary>Saves the shelf background theme and repaints the shelf (and its open flyout) at once.</summary>
+    public static void SetShelfTheme(ShelfTheme value)
+    {
+        Settings.ShelfTheme = value;
+        SaveSettings();
+
+        if (System.Windows.Application.Current is App app)
+        {
+            // App resources first (settings window and dialogs read them), then the shelf's own.
+            ShelfThemeMap.Apply(value, WindowsTransparency.IsEnabled(), app.Resources);
+            app._shelf?.ApplyTheme(value);
+        }
+    }
+
+    /// <summary>
+    /// Saves the shelf hotkey and (re)registers it. Saving and registering are independent: a save
+    /// failure is handled by SaveSettings as usual, and a registration failure is only reported
+    /// through the return value. With no live hotkey (creation failed) a non-Off choice is Failed,
+    /// never silently "none".
+    /// </summary>
+    public static HotKeyRegistration SetShelfHotKey(ShelfHotKey value)
+    {
+        Settings.ShelfHotKey = value;
+        SaveSettings();
+
+        return (System.Windows.Application.Current as App)?._hotKey?.SetKey(value)
+            ?? (value == ShelfHotKey.Off ? HotKeyRegistration.Off : HotKeyRegistration.Failed);
+    }
+
+    /// <summary>
+    /// Current registration result. When the hotkey object does not exist (creation failed) this is
+    /// Failed unless the setting is Off, so a failure never looks like "no key".
+    /// </summary>
+    public static HotKeyRegistration ShelfHotKeyStatus =>
+        (System.Windows.Application.Current as App)?._hotKey?.Current
+        ?? (Settings.ShelfHotKey == ShelfHotKey.Off ? HotKeyRegistration.Off : HotKeyRegistration.Failed);
+
     public static void SetIndicatorStyle(IndicatorStyle value)
     {
         Settings.IndicatorStyle = value;
@@ -945,7 +1028,7 @@ public partial class App : System.Windows.Application
             _edgeTrigger?.Hide();
             FileLogger.Instance?.Info(Module, "fullscreen detected; hiding the edge trigger (capture continues)");
         }
-        else if (Settings.HoverEnabled)
+        else if (EdgeTriggerRule.ShouldShow(Settings.HoverEnabled, false, _shelf is not null && _shelf.IsVisible))
         {
             _edgeTrigger?.Show();
             FileLogger.Instance?.Info(Module, "fullscreen ended; restoring the edge trigger");
@@ -1257,12 +1340,20 @@ public partial class App : System.Windows.Application
             // (5) シェルフ / トリガーの配置と保持設定 (= ReapplyPlacement の中身 = OnStartup 手順 6)。
             ReapplyPlacement();
 
+            // (5a) シェルフの背景テーマ (SetShelfTheme 相当)。
+            ShelfThemeMap.Apply(Settings.ShelfTheme, WindowsTransparency.IsEnabled(), app.Resources);
+            app._shelf?.ApplyTheme(Settings.ShelfTheme);
+
+            // (5aa) シェルフを開くキー (OnStartup の SetKey 相当)。
+            app._hotKey?.SetKey(Settings.ShelfHotKey);
+
             // (5b) ホバー起動の表示状態 (SetHoverEnabled の伝播部分)。ApplySettings は位置しか
             //      直さないので、復元でホバーが OFF になった場合にバンドを引っ込めるのはここ。
             //      フルスクリーン中に出し直さない条件も SetHoverEnabled と同一。
             if (Settings.HoverEnabled)
             {
-                if (app._fullscreenDetector?.IsFullscreen != true)
+                if (EdgeTriggerRule.ShouldShow(Settings.HoverEnabled, app._fullscreenDetector?.IsFullscreen == true,
+                        app._shelf?.IsVisible == true))
                 {
                     app._edgeTrigger?.Show();
                 }

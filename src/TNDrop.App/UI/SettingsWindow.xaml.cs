@@ -33,8 +33,6 @@ public partial class SettingsWindow : Window
 {
     private const string Module = "SettingsWindow";
 
-    private static readonly Brush ActiveNavBackground = Freeze(new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x42)));
-    private static readonly Brush ActiveNavForeground = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF7)));
 
     /// <summary>
     /// True only while the constructor is still populating control values from
@@ -79,12 +77,6 @@ public partial class SettingsWindow : Window
         _initializing = false;
     }
 
-    private static Brush Freeze(Brush brush)
-    {
-        brush.Freeze();
-        return brush;
-    }
-
     // ---- Nav ---------------------------------------------------------------------------------
 
     private void BuildNav()
@@ -118,8 +110,9 @@ public partial class SettingsWindow : Window
     {
         if (active)
         {
-            button.Background = ActiveNavBackground;
-            button.Foreground = ActiveNavForeground;
+            // Resource references, so an open window follows a theme switch.
+            button.SetResourceReference(BackgroundProperty, "Tab.ActiveBackground");
+            button.SetResourceReference(ForegroundProperty, "Tab.ActiveForeground");
         }
         else
         {
@@ -163,6 +156,24 @@ public partial class SettingsWindow : Window
         WireCheckBox(MoveToTopCheckBox, settings.MoveToTopOnCopy, global::TNDrop.App.SetMoveToTopOnCopy);
         WireCheckBox(PasteOnClickCheckBox, settings.PasteOnClick, global::TNDrop.App.SetPasteOnClick);
         WireCheckBox(HoverCheckBox, settings.HoverEnabled, global::TNDrop.App.SetHoverEnabled);
+
+        // シェルフを開くキー (v1.9): IsChecked を先に決めてから Checked を結ぶ (TextScale と同じ)。
+        HotKeyLabelText.Text = Strings.SettingsShelfHotKey;
+        HotKeyDescText.Text = Strings.SettingsShelfHotKeyDesc;
+        HotKeyCtrlShiftXRadio.Content = "Ctrl+Shift+X";
+        HotKeyCtrlAltXRadio.Content = "Ctrl+Alt+X";
+        HotKeyOffRadio.Content = Strings.SettingsShelfHotKeyOff;
+        HotKeyCtrlShiftXRadio.IsChecked = settings.ShelfHotKey == ShelfHotKey.CtrlShiftX;
+        HotKeyCtrlAltXRadio.IsChecked = settings.ShelfHotKey == ShelfHotKey.CtrlAltX;
+        HotKeyOffRadio.IsChecked = settings.ShelfHotKey == ShelfHotKey.Off;
+        HotKeyCtrlShiftXRadio.Checked += (_, _) => OnShelfHotKeyChanged(ShelfHotKey.CtrlShiftX);
+        HotKeyCtrlAltXRadio.Checked += (_, _) => OnShelfHotKeyChanged(ShelfHotKey.CtrlAltX);
+        HotKeyOffRadio.Checked += (_, _) => OnShelfHotKeyChanged(ShelfHotKey.Off);
+        // Re-selecting the checked radio raises no Checked; Click (mouse, Space) covers that retry.
+        HotKeyCtrlShiftXRadio.Click += (_, _) => OnShelfHotKeyClicked(ShelfHotKey.CtrlShiftX);
+        HotKeyCtrlAltXRadio.Click += (_, _) => OnShelfHotKeyClicked(ShelfHotKey.CtrlAltX);
+        HotKeyOffRadio.Click += (_, _) => OnShelfHotKeyClicked(ShelfHotKey.Off);
+        ShowHotKeyStatus(global::TNDrop.App.ShelfHotKeyStatus);
 
         // 自動バックアップ (v1.6 Task 8): トグルは永続化のみ (App.SetAutoBackupEnabled)。ボタンは
         // トレイの「データのバックアップ・移行...」と同じ単一インスタンスの入口 (App.OpenBackupDialog)
@@ -488,6 +499,15 @@ public partial class SettingsWindow : Window
         TextScaleMediumRadio.Checked += (_, _) => OnTextScaleChanged(TextScale.Medium);
         TextScaleLargeRadio.Checked += (_, _) => OnTextScaleChanged(TextScale.Large);
 
+        ShelfThemeLabelText.Text = Strings.SettingsShelfTheme;
+        ShelfThemeDescText.Text = Strings.SettingsShelfThemeDesc;
+        ShelfThemeDarkRadio.Content = Strings.SettingsShelfThemeDark;
+        ShelfThemeGlassRadio.Content = Strings.SettingsShelfThemeGlass;
+        ShelfThemeDarkRadio.IsChecked = settings.ShelfTheme == ShelfTheme.Dark;
+        ShelfThemeGlassRadio.IsChecked = settings.ShelfTheme == ShelfTheme.Glass;
+        ShelfThemeDarkRadio.Checked += (_, _) => OnShelfThemeChanged(ShelfTheme.Dark);
+        ShelfThemeGlassRadio.Checked += (_, _) => OnShelfThemeChanged(ShelfTheme.Glass);
+
         // Indicator on/off (v1.2 Task E), placed above the style picker: turning it off disables
         // (greys out) the style radios below since a style choice is moot when nothing is ever
         // going to flash -- see UpdateIndicatorStyleEnabled.
@@ -622,6 +642,51 @@ public partial class SettingsWindow : Window
         IndicatorOpacityDescText.Opacity = enabled ? 1.0 : 0.4;
     }
 
+    // Set by Checked, cleared right after the input event finishes. A mouse click or Space raises
+    // Checked and then Click in the same event, so Click skips the key Checked just handled; an
+    // arrow-key selection raises Checked only, and the deferred clear keeps the flag from going stale.
+    private ShelfHotKey? _hotKeyJustChecked;
+
+    private void OnShelfHotKeyClicked(ShelfHotKey key)
+    {
+        if (_initializing)
+        {
+            return;
+        }
+
+        if (_hotKeyJustChecked == key)
+        {
+            _hotKeyJustChecked = null;
+            return;
+        }
+
+        ShowHotKeyStatus(global::TNDrop.App.SetShelfHotKey(key));
+    }
+
+    private void OnShelfHotKeyChanged(ShelfHotKey key)
+    {
+        if (_initializing)
+        {
+            return;
+        }
+
+        _hotKeyJustChecked = key;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _hotKeyJustChecked = null);
+        ShowHotKeyStatus(global::TNDrop.App.SetShelfHotKey(key));
+    }
+
+    private void ShowHotKeyStatus(HotKeyRegistration status)
+    {
+        var text = status switch
+        {
+            HotKeyRegistration.InUse => Strings.SettingsShelfHotKeyInUse,
+            HotKeyRegistration.Failed => Strings.SettingsShelfHotKeyFailed,
+            _ => null,
+        };
+        HotKeyStatusText.Text = text ?? string.Empty;
+        HotKeyStatusText.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private void OnTextScaleChanged(TextScale scale)
     {
         if (_initializing)
@@ -630,6 +695,16 @@ public partial class SettingsWindow : Window
         }
 
         global::TNDrop.App.SetTextScale(scale);
+    }
+
+    private void OnShelfThemeChanged(ShelfTheme theme)
+    {
+        if (_initializing)
+        {
+            return;
+        }
+
+        global::TNDrop.App.SetShelfTheme(theme);
     }
 
     /// <summary>Applies the style, then plays the very same test flash a real capture would --
@@ -728,11 +803,8 @@ public partial class SettingsWindow : Window
             Topmost = true;
             Background = System.Windows.Media.Brushes.Transparent;
 
-            _fill = new Border
-            {
-                Background = new SolidColorBrush(Color.FromArgb(0x90, 0x0A, 0x84, 0xFF)),
-                CornerRadius = new CornerRadius(4),
-            };
+            _fill = new Border { CornerRadius = new CornerRadius(4) };
+            _fill.SetResourceReference(Border.BackgroundProperty, "Dialog.PositionPreview");
             Content = _fill;
 
             _hideTimer = new DispatcherTimer { Interval = PreviewDuration };

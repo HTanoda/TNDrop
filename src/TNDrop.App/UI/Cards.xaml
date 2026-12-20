@@ -15,15 +15,6 @@
         sync with the Kind enum.
     -->
 
-    <SolidColorBrush x:Key="Card.Background" Color="#2A2A31" />
-    <SolidColorBrush x:Key="Card.HoverBackground" Color="#34343C" />
-    <SolidColorBrush x:Key="Card.Foreground" Color="#FFF2F2F7" />
-    <SolidColorBrush x:Key="Card.SubForeground" Color="#FFA5A5AD" />
-    <SolidColorBrush x:Key="Card.StackLayer1" Color="#FF3A3A42" />
-    <SolidColorBrush x:Key="Card.StackLayer2" Color="#FF333339" />
-    <SolidColorBrush x:Key="Card.StackLayer3" Color="#FF2E2E34" />
-    <SolidColorBrush x:Key="Card.Badge" Color="#FF5B8DEF" />
-    <SolidColorBrush x:Key="Card.ActionHover" Color="#40FFFFFF" />
 
     <!-- Hover-action pill (v1.3 Task D): a dark, near-opaque ground the pin/delete icons always
          sit on, so they stay legible over any card content including a white image - the earlier
@@ -31,12 +22,9 @@
          a similar pill toolbar pattern). Alpha E6 (~90%) rather than fully opaque keeps
          a hint of the card color coming through, matching that translucency without
          risking legibility on light content. -->
-    <SolidColorBrush x:Key="Card.PillBackground" Color="#E61E1E23" />
-    <SolidColorBrush x:Key="Card.PillSeparator" Color="#33FFFFFF" />
 
     <!-- Multi-select indicator (Task 15). Same accent as the Task 13/14 drop/merge highlight
          (#0A84FF) for visual consistency across the shelf's "this is active" affordances. -->
-    <SolidColorBrush x:Key="Card.SelectedAccent" Color="#FF0A84FF" />
 
     <!-- The clickable "open this in the browser" hotspot on a Link card: the chain glyph + the
          bold domain line. Everything else on a link card re-copies the URL like any other card,
@@ -70,7 +58,7 @@
         <Setter Property="Margin" Value="2,0,0,0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource Card.Foreground}" />
+        <Setter Property="Foreground" Value="{DynamicResource Card.Foreground}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -81,7 +69,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource Card.ActionHover}" />
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Card.ActionHover}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -118,11 +106,12 @@
          hover, so a heavy shadow would be a constant distraction rather than the occasional
          emphasis a modal/menu shadow provides. -->
     <Style x:Key="Card.ActionPillStyle" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource Card.PillBackground}" />
+        <Setter Property="Background" Value="{DynamicResource Card.PillBackground}" />
         <Setter Property="CornerRadius" Value="14" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Effect">
             <Setter.Value>
+                <!-- Intentional literal: a shadow is black in both themes and is not a theme color. -->
                 <DropShadowEffect Color="#FF000000" Direction="270" ShadowDepth="1.5" BlurRadius="6" Opacity="0.3" />
             </Setter.Value>
         </Setter>
@@ -139,7 +128,7 @@
         <Setter Property="Margin" Value="4,0,0,0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource Card.Foreground}" />
+        <Setter Property="Foreground" Value="{DynamicResource Card.Foreground}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Focusable" Value="False" />
@@ -151,7 +140,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource Card.ActionHover}" />
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Card.ActionHover}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -168,13 +157,96 @@
              element by walking up from the drag's OriginalSource looking for Name="CardRoot"; keep
              the name in sync with ShelfWindow.CardRootName. -->
         <Border x:Name="CardRoot"
-                Background="{StaticResource Card.Background}"
                 BorderBrush="Transparent"
                 BorderThickness="2"
                 CornerRadius="10"
                 Padding="8"
                 AllowDrop="True"
                 SnapsToDevicePixels="True">
+            <!-- v1.9: ground and hover color per kind, all in one Style so the order is explicit
+                 (later triggers win): default ground, per-kind ground, default hover, per-kind hover.
+                 Hover therefore always beats the kind ground. Files stacks (IsStack) have no
+                 per-kind trigger and keep Card.Background / Card.HoverBackground. The hover color
+                 lives here and not in the DataTemplate trigger, because a template trigger and a
+                 style trigger on the same property would have no dependable order. -->
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{DynamicResource Card.Background}" />
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Text" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.Background.Text}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Link" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.Background.Link}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Image" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.Background.Image}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Files" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.Background.Files}" />
+                        </MultiDataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource Card.HoverBackground}" />
+                        </Trigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Text" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.HoverBackground.Text}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Link" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.HoverBackground.Link}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Image" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.HoverBackground.Image}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Files" />
+                                <Condition Binding="{Binding IsStack}" Value="False" />
+                                <Condition Binding="{Binding IsTextStack}" Value="False" />
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource Card.HoverBackground.Files}" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <Grid>
                 <!-- Text: up to 3 lines, ellipsis. MaxHeight scales with CardFontSize via
                      CardTextMaxHeight (see TextScaleMap) - pinned to a fixed 58 it clipped the
@@ -182,7 +254,7 @@
                 <TextBlock x:Name="TextContent"
                            Text="{Binding Title}"
                            ToolTip="{Binding Title}"
-                           Foreground="{StaticResource Card.Foreground}"
+                           Foreground="{DynamicResource Card.Foreground}"
                            FontSize="{DynamicResource CardFontSize}"
                            TextTrimming="CharacterEllipsis"
                            TextWrapping="Wrap"
@@ -199,24 +271,24 @@
                     </Grid.ColumnDefinitions>
 
                     <Grid Width="34" Height="34" Margin="0,0,10,0">
-                        <Border Background="{StaticResource Card.StackLayer1}" CornerRadius="4"
+                        <Border Background="{DynamicResource Card.StackLayer1}" CornerRadius="4"
                                 Width="26" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top"
                                 Margin="8,4,0,0" />
-                        <Border Background="{StaticResource Card.StackLayer2}" CornerRadius="4"
+                        <Border Background="{DynamicResource Card.StackLayer2}" CornerRadius="4"
                                 Width="26" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top"
                                 Margin="4,2,0,0" />
-                        <Border Background="{StaticResource Card.StackLayer3}" CornerRadius="4"
+                        <Border Background="{DynamicResource Card.StackLayer3}" CornerRadius="4"
                                 Width="26" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top" />
                         <TextBlock Text="&#128221;"
                                    FontSize="13"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center" />
-                        <Border Background="{StaticResource Card.Badge}" CornerRadius="8"
+                        <Border Background="{DynamicResource Card.Badge}" CornerRadius="8"
                                 Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Bottom">
                             <TextBlock Text="{Binding StackCount}"
                                        FontSize="9"
                                        FontWeight="Bold"
-                                       Foreground="White"
+                                       Foreground="{DynamicResource Card.BadgeForeground}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                         </Border>
@@ -226,13 +298,13 @@
                         <TextBlock Text="{Binding Title}"
                                    ToolTip="{Binding Title}"
                                    FontSize="{DynamicResource CardFontSize}"
-                                   Foreground="{StaticResource Card.Foreground}"
+                                   Foreground="{DynamicResource Card.Foreground}"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Subtitle}"
                                    ToolTip="{Binding Subtitle}"
                                    FontSize="{DynamicResource CardSmallFontSize}"
                                    Margin="0,4,0,0"
-                                   Foreground="{StaticResource Card.SubForeground}"
+                                   Foreground="{DynamicResource Card.SubForeground}"
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Grid>
@@ -262,7 +334,7 @@
                                    ToolTip="{Binding Title}"
                                    FontWeight="Bold"
                                    FontSize="{DynamicResource CardFontSize}"
-                                   Foreground="{StaticResource Card.Foreground}"
+                                   Foreground="{DynamicResource Card.Foreground}"
                                    TextTrimming="CharacterEllipsis"
                                    MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}"
                                    Style="{StaticResource Card.LinkOpenText}" />
@@ -271,7 +343,7 @@
                                ToolTip="{Binding Subtitle}"
                                FontSize="{DynamicResource CardSmallFontSize}"
                                Margin="0,4,0,0"
-                               Foreground="{StaticResource Card.SubForeground}"
+                               Foreground="{DynamicResource Card.SubForeground}"
                                TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
@@ -314,14 +386,14 @@
                                    Text="{Binding Title}"
                                    ToolTip="{Binding Title}"
                                    FontSize="{DynamicResource CardFontSize}"
-                                   Foreground="{StaticResource Card.Foreground}"
+                                   Foreground="{DynamicResource Card.Foreground}"
                                    TextTrimming="CharacterEllipsis" />
                     </Grid>
                     <TextBlock Text="{Binding Subtitle}"
                                ToolTip="{Binding Subtitle}"
                                FontSize="{DynamicResource CardSmallFontSize}"
                                Margin="0,4,0,0"
-                               Foreground="{StaticResource Card.SubForeground}"
+                               Foreground="{DynamicResource Card.SubForeground}"
                                TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
@@ -352,6 +424,7 @@
                         <!-- Video-only overlay so a video's large thumbnail (often just a generic
                              shell icon, since not every codec has a real preview handler) still
                              reads as "video" rather than "image". -->
+                        <!-- Intentional literals: the dark strip and its white play glyph sit on arbitrary thumbnail pixels, so they do not follow the theme. -->
                         <Border x:Name="VideoBadge"
                                 Width="24" Height="24"
                                 CornerRadius="12"
@@ -371,7 +444,7 @@
                                Text="{Binding Title}"
                                ToolTip="{Binding Subtitle}"
                                FontSize="{DynamicResource CardFontSize}"
-                               Foreground="{StaticResource Card.Foreground}"
+                               Foreground="{DynamicResource Card.Foreground}"
                                TextWrapping="NoWrap"
                                TextTrimming="CharacterEllipsis"
                                Margin="0,6,0,0" />
@@ -389,23 +462,23 @@
                     </Grid.ColumnDefinitions>
 
                     <Grid Width="34" Height="34" Margin="0,0,10,0">
-                        <Border Background="{StaticResource Card.StackLayer1}" CornerRadius="4"
+                        <Border Background="{DynamicResource Card.StackLayer1}" CornerRadius="4"
                                 Width="26" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top"
                                 Margin="8,4,0,0" />
-                        <Border Background="{StaticResource Card.StackLayer2}" CornerRadius="4"
+                        <Border Background="{DynamicResource Card.StackLayer2}" CornerRadius="4"
                                 Width="26" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top"
                                 Margin="4,2,0,0" />
-                        <Border Background="{StaticResource Card.StackLayer3}" CornerRadius="4"
+                        <Border Background="{DynamicResource Card.StackLayer3}" CornerRadius="4"
                                 Width="26" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top" />
                         <Image x:Name="StackIcon"
                                Source="{Binding FileIcon}"
                                Width="18" Height="18" />
-                        <Border Background="{StaticResource Card.Badge}" CornerRadius="8"
+                        <Border Background="{DynamicResource Card.Badge}" CornerRadius="8"
                                 Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Bottom">
                             <TextBlock Text="{Binding StackCount}"
                                        FontSize="9"
                                        FontWeight="Bold"
-                                       Foreground="White"
+                                       Foreground="{DynamicResource Card.BadgeForeground}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                         </Border>
@@ -415,13 +488,13 @@
                         <TextBlock Text="{Binding Title}"
                                    ToolTip="{Binding Title}"
                                    FontSize="{DynamicResource CardFontSize}"
-                                   Foreground="{StaticResource Card.Foreground}"
+                                   Foreground="{DynamicResource Card.Foreground}"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Subtitle}"
                                    ToolTip="{Binding Subtitle}"
                                    FontSize="{DynamicResource CardSmallFontSize}"
                                    Margin="0,4,0,0"
-                                   Foreground="{StaticResource Card.SubForeground}"
+                                   Foreground="{DynamicResource Card.SubForeground}"
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Grid>
@@ -452,6 +525,7 @@
 
                         <!-- Video-only overlay, same chrome as MediaFileContent's own VideoBadge,
                              for a stack whose first path is a video. -->
+                        <!-- Intentional literals: same strip and white glyph as VideoBadge, on thumbnail pixels, so they do not follow the theme. -->
                         <Border x:Name="StackVideoBadge"
                                 Width="24" Height="24"
                                 CornerRadius="12"
@@ -466,14 +540,14 @@
                         <!-- Count badge kept on top of the large thumbnail, top-left so it never
                              overlaps the video badge's bottom-right corner. Same accent brush as
                              FilesStackContent's own badge for a consistent "this is a stack" cue. -->
-                        <Border Background="{StaticResource Card.Badge}" CornerRadius="10"
+                        <Border Background="{DynamicResource Card.Badge}" CornerRadius="10"
                                 Width="20" Height="20"
                                 HorizontalAlignment="Left" VerticalAlignment="Top"
                                 Margin="6,6,0,0">
                             <TextBlock Text="{Binding StackCount}"
                                        FontSize="10"
                                        FontWeight="Bold"
-                                       Foreground="White"
+                                       Foreground="{DynamicResource Card.BadgeForeground}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                         </Border>
@@ -483,7 +557,7 @@
                                Text="{Binding Title}"
                                ToolTip="{Binding Title}"
                                FontSize="{DynamicResource CardFontSize}"
-                               Foreground="{StaticResource Card.Foreground}"
+                               Foreground="{DynamicResource Card.Foreground}"
                                TextWrapping="NoWrap"
                                TextTrimming="CharacterEllipsis"
                                Margin="0,6,0,0" />
@@ -596,7 +670,7 @@
                              hits) - a 1px divider plus its own margin, rather than just a wider
                              gap, so the line reads as an intentional boundary rather than looking
                              like uneven spacing. -->
-                        <Border Width="1" Margin="5,4" Background="{StaticResource Card.PillSeparator}" />
+                        <Border Width="1" Margin="5,4" Background="{DynamicResource Card.PillSeparator}" />
                         <Button Content="&#128465;" Tag="Delete" Style="{StaticResource Card.ActionButton}" Margin="0"
                                 ToolTip="{x:Static res:Strings.ActionDelete}"
                                 AutomationProperties.Name="{x:Static res:Strings.ActionDelete}" />
@@ -610,7 +684,7 @@
                      outranks a template trigger's setter), so sharing the property would let a
                      drag-hover silently erase the selected indicator underneath it. -->
                 <Border x:Name="SelectionOverlay"
-                        BorderBrush="{StaticResource Card.SelectedAccent}"
+                        BorderBrush="{DynamicResource Card.SelectedAccent}"
                         BorderThickness="2"
                         CornerRadius="8"
                         IsHitTestVisible="False"
@@ -621,11 +695,12 @@
                      DynamicResource key, per the review's "bump if it clips" (this badge's size is
                      cosmetic chrome around the glyph, not reading text that itself needs to scale
                      proportionally). -->
+                <!-- Intentional literal: the white check mark sits on the selected accent, a saturated blue in both themes, so it stays white. -->
                 <Border x:Name="SelectionCheck"
                         Width="20"
                         Height="20"
                         CornerRadius="10"
-                        Background="{StaticResource Card.SelectedAccent}"
+                        Background="{DynamicResource Card.SelectedAccent}"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"
                         Margin="0,0,2,2"
@@ -725,7 +800,6 @@
                  DiscreteObjectKeyFrame's KeyTime), so leaving the card is visibly a fade rather
                  than a pop. -->
             <Trigger SourceName="CardRoot" Property="IsMouseOver" Value="True">
-                <Setter TargetName="CardRoot" Property="Background" Value="{StaticResource Card.HoverBackground}" />
                 <Trigger.EnterActions>
                     <BeginStoryboard>
                         <Storyboard>
@@ -801,7 +875,7 @@
     <Style x:Key="Pinned.HeaderButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource Card.Foreground}" />
+        <Setter Property="Foreground" Value="{DynamicResource Card.Foreground}" />
         <Setter Property="Padding" Value="4,5" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Cursor" Value="Hand" />
@@ -815,7 +889,8 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource Card.ActionHover}" />
+                            <!-- Opaque on glass: the hover replaces the chrome plate, and under it lies the translucent pinned section. -->
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Shelf.ChromeHoverBackground}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -834,8 +909,8 @@
              (see ShelfFocus). -->
         <Setter Property="Padding" Value="8,5" />
         <Setter Property="Margin" Value="0,0,6,0" />
-        <Setter Property="Background" Value="{StaticResource Card.Background}" />
-        <Setter Property="Foreground" Value="{StaticResource Card.Foreground}" />
+        <Setter Property="Background" Value="{DynamicResource Card.Background}" />
+        <Setter Property="Foreground" Value="{DynamicResource Card.Foreground}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="FontSize" Value="{DynamicResource CardSmallFontSize}" />
         <Setter Property="Cursor" Value="Hand" />
@@ -849,7 +924,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource Card.HoverBackground}" />
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Card.HoverBackground}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -866,8 +941,8 @@
              filter tabs and Space/Enter switches them, as before v1.8.2. Same reasoning as
              SelectionBarButtonStyle. -->
         <Setter Property="Padding" Value="10,5" />
-        <Setter Property="Background" Value="{StaticResource Card.Background}" />
-        <Setter Property="Foreground" Value="{StaticResource Card.SubForeground}" />
+        <Setter Property="Background" Value="{DynamicResource Card.Background}" />
+        <Setter Property="Foreground" Value="{DynamicResource Card.SubForeground}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="FontSize" Value="{DynamicResource CardFontSize}" />
         <Setter Property="Cursor" Value="Hand" />
@@ -881,7 +956,9 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource Card.HoverBackground}" />
+                            <!-- Tag holds the hover brush (set per tab in ShelfWindow.UpdateFilterTabs as a
+                                 resource reference, so it follows the theme). Per-kind tabs hover in their kind color. -->
+                            <Setter TargetName="Bg" Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

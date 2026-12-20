@@ -5,6 +5,8 @@ public enum TriggerAlign { Top, Center, Bottom }
 public enum AutoDeletePolicy { Off, Hours1, Hours6, Hours24, Days7 }
 public enum TextScale { Small, Normal, Medium, Large }
 public enum IndicatorStyle { Beacon, Bar, Pulse, Corner, Bulge }
+public enum ShelfTheme { Dark, Glass }
+public enum ShelfHotKey { Off, CtrlShiftX, CtrlAltX }
 
 public sealed class AppSettings
 {
@@ -97,4 +99,10 @@ public sealed class AppSettings
     /// <summary>v1.6: 最後に日次自動バックアップを取った日 ("yyyy-MM-dd"、ローカル日付)。
     /// 同日 2 回目の日次バックアップを抑止するための記録で、空文字は「まだ一度もない」。</summary>
     public string LastAutoBackupDate { get; set; } = "";
+
+    /// <summary>v1.9 (設計書 §3.4): シェルフの背景テーマ。既定はガラス。</summary>
+    public ShelfTheme ShelfTheme { get; set; } = ShelfTheme.Glass;
+
+    /// <summary>v1.9 (設計書 呼び出しキーの節): シェルフを開閉するグローバルキー。既定 Ctrl+Shift+X。</summary>
+    public ShelfHotKey ShelfHotKey { get; set; } = ShelfHotKey.CtrlShiftX;
 }

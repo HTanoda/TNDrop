@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterScreen"
         ShowInTaskbar="False"
         ResizeMode="NoResize"
-        Background="#FF1A1A1F"
+        Background="{DynamicResource Dialog.Background}"
         TextOptions.TextFormattingMode="Ideal"
         UseLayoutRounding="True">
 
@@ -23,17 +23,12 @@
                 <ResourceDictionary Source="Scrollbars.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <SolidColorBrush x:Key="Dlg.Foreground" Color="#FFF2F2F7" />
-            <SolidColorBrush x:Key="Dlg.SubForeground" Color="#FFA5A5AD" />
-            <SolidColorBrush x:Key="Dlg.Border" Color="#22FFFFFF" />
-            <SolidColorBrush x:Key="Dlg.HoverBorder" Color="#55FFFFFF" />
-            <SolidColorBrush x:Key="Dlg.FieldBackground" Color="#FF232329" />
 
             <!--
                 Shared FocusVisualStyle (review fix round 1, same as SettingsWindow.xaml's own
                 Settings.FocusVisual): WPF's default FocusVisualStyle draws its dashed keyboard-
                 focus adorner with a SystemColors-tracking brush, near-invisible against this
-                window's permanent #FF1A1A1F background. Both dialogs in this file set ship
+                the theme's dialog background. Both dialogs in this file set ship
                 Alt-mnemonics (BackupManualButton etc.), so keyboard operation without a visible
                 focus ring is a real, not theoretical, gap. Applied below to every focusable
                 control style (Dlg.Button, ListBox, ListBoxItem).
@@ -45,7 +40,7 @@
                             <Rectangle Margin="-2"
                                        SnapsToDevicePixels="True"
                                        UseLayoutRounding="True"
-                                       Stroke="#B3FFFFFF"
+                                       Stroke="{DynamicResource Dialog.FocusStroke}"
                                        StrokeThickness="1.5"
                                        StrokeDashArray="1 2"
                                        RadiusX="5" RadiusY="5" />
@@ -55,7 +50,7 @@
             </Style>
 
             <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{StaticResource Dlg.Foreground}" />
+                <Setter Property="Foreground" Value="{DynamicResource Dialog.Foreground}" />
                 <Setter Property="FontSize" Value="13" />
             </Style>
 
@@ -68,7 +63,7 @@
                 for exactly this reason.
             -->
             <Style x:Key="Dlg.SectionLabel" TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{StaticResource Dlg.Foreground}" />
+                <Setter Property="Foreground" Value="{DynamicResource Dialog.Foreground}" />
                 <Setter Property="FontSize" Value="13" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="Margin" Value="0,0,0,8" />
@@ -76,14 +71,14 @@
 
             <Style x:Key="Dlg.HintText" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="11" />
-                <Setter Property="Foreground" Value="{StaticResource Dlg.SubForeground}" />
+                <Setter Property="Foreground" Value="{DynamicResource Dialog.SubForeground}" />
                 <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
 
             <Style x:Key="Dlg.Button" TargetType="Button">
-                <Setter Property="Background" Value="#FF2A2A31" />
-                <Setter Property="Foreground" Value="{StaticResource Dlg.Foreground}" />
-                <Setter Property="BorderBrush" Value="{StaticResource Dlg.Border}" />
+                <Setter Property="Background" Value="{DynamicResource Dialog.ButtonBackground}" />
+                <Setter Property="Foreground" Value="{DynamicResource Dialog.Foreground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Dialog.Border}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Padding" Value="14,7" />
                 <Setter Property="FontSize" Value="13" />
@@ -104,7 +99,7 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bg" Property="BorderBrush" Value="{StaticResource Dlg.HoverBorder}" />
+                                    <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource Dialog.BorderHover}" />
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter Property="Opacity" Value="0.5" />
@@ -118,13 +113,13 @@
             <!--
                 Re-templated for the same reason every other input control in this app is (see
                 SettingsWindow.xaml's ComboBox/CheckBox comments): ListBox's default chrome tracks
-                the OS visual style/SystemColors, not this window's permanent dark palette.
+                the OS visual style/SystemColors, not the theme's dialog palette.
             -->
             <Style TargetType="ListBox">
-                <Setter Property="Background" Value="{StaticResource Dlg.FieldBackground}" />
-                <Setter Property="BorderBrush" Value="{StaticResource Dlg.Border}" />
+                <Setter Property="Background" Value="{DynamicResource Dialog.ControlBackground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Dialog.Border}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Foreground" Value="{StaticResource Dlg.Foreground}" />
+                <Setter Property="Foreground" Value="{DynamicResource Dialog.Foreground}" />
                 <Setter Property="Padding" Value="2" />
                 <Setter Property="FocusVisualStyle" Value="{StaticResource Dlg.FocusVisual}" />
             </Style>
@@ -134,15 +129,15 @@
                  style's own review-fix comment), not just a mouse-hover row, so it needs the same
                  FocusVisualStyle as everything else in this file. -->
             <Style TargetType="ListBoxItem">
-                <Setter Property="Foreground" Value="{StaticResource Dlg.Foreground}" />
+                <Setter Property="Foreground" Value="{DynamicResource Dialog.Foreground}" />
                 <Setter Property="Padding" Value="8,5" />
                 <Setter Property="FocusVisualStyle" Value="{StaticResource Dlg.FocusVisual}" />
                 <Style.Triggers>
                     <Trigger Property="IsSelected" Value="True">
-                        <Setter Property="Background" Value="#FF34343D" />
+                        <Setter Property="Background" Value="{DynamicResource Dialog.ItemHighlight}" />
                     </Trigger>
                     <Trigger Property="IsMouseOver" Value="True">
-                        <Setter Property="Background" Value="#1EFFFFFF" />
+                        <Setter Property="Background" Value="{DynamicResource Dialog.ItemHover}" />
                     </Trigger>
                 </Style.Triggers>
             </Style>
@@ -176,7 +171,7 @@
             Setter on Separator does not reliably override it. One flat 1px line is simpler and
             guaranteed to render the same on every Windows theme.
         -->
-        <Border Height="1" Background="{StaticResource Dlg.Border}" Margin="0,16" />
+        <Border Height="1" Background="{DynamicResource Dialog.Border}" Margin="0,16" />
 
         <TextBlock x:Name="MigrationLabelText" Style="{StaticResource Dlg.SectionLabel}" />
         <StackPanel Orientation="Horizontal">

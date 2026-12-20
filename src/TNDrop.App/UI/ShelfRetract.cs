@@ -15,6 +15,8 @@ public static class ShelfRetract
 {
     /// <summary>
     /// Whether <c>ShelfWindow.ArmRetractIfPointerOutside</c> should start the countdown.
+    /// <para><paramref name="expiringHoldActive"/> is the drag-open grace or the hotkey hold (v1.9):
+    /// either is a hold that expires by itself, so the countdown must run while it is the holder.</para>
     ///
     /// <para><paramref name="pointerInside"/> is the composite
     /// <see cref="ShelfWindow.IsPointerInside"/> -- pointer, outbound drag, drag-over, stack
@@ -38,7 +40,7 @@ public static class ShelfRetract
     /// auto-retract"; an explicit close (the shelf's × button / SlideOut) does not go through this
     /// rule at all, so pinning never blocks the user from closing the shelf on purpose.</para>
     /// </summary>
-    public static bool ShouldArm(bool isVisible, bool pinned, bool pointerInside, bool dragOpenGraceActive)
+    public static bool ShouldArm(bool isVisible, bool pinned, bool pointerInside, bool expiringHoldActive)
     {
         if (!isVisible)
         {
@@ -54,7 +56,7 @@ public static class ShelfRetract
             return false;
         }
 
-        return !pointerInside || dragOpenGraceActive;
+        return !pointerInside || expiringHoldActive;
     }
 
     /// <summary>

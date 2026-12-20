@@ -458,6 +458,33 @@
   <data name="SettingsTextScaleDesc" xml:space="preserve">
     <value>シェルフ内の文字の大きさを調整します</value>
   </data>
+  <data name="SettingsShelfTheme" xml:space="preserve">
+    <value>シェルフの背景</value>
+  </data>
+  <data name="SettingsShelfThemeDesc" xml:space="preserve">
+    <value>ガラスは背景が透けます。Windows の透明効果がオフのときは透けません。</value>
+  </data>
+  <data name="SettingsShelfThemeDark" xml:space="preserve">
+    <value>ダーク</value>
+  </data>
+  <data name="SettingsShelfThemeGlass" xml:space="preserve">
+    <value>ガラス</value>
+  </data>
+  <data name="SettingsShelfHotKey" xml:space="preserve">
+    <value>シェルフを開くキー</value>
+  </data>
+  <data name="SettingsShelfHotKeyDesc" xml:space="preserve">
+    <value>もう一度押すと閉じます。</value>
+  </data>
+  <data name="SettingsShelfHotKeyOff" xml:space="preserve">
+    <value>なし</value>
+  </data>
+  <data name="SettingsShelfHotKeyInUse" xml:space="preserve">
+    <value>このキーは他のアプリが使用中です。別のキーを選んでください。</value>
+  </data>
+  <data name="SettingsShelfHotKeyFailed" xml:space="preserve">
+    <value>このキーを登録できませんでした。</value>
+  </data>
   <data name="SettingsIndicatorEnabledDesc" xml:space="preserve">
     <value>コピーが完了したときに、画面の端で短く光らせて知らせます</value>
   </data>

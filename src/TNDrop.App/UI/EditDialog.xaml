@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterScreen"
         ShowInTaskbar="False"
         ResizeMode="CanResize"
-        Background="#FF1A1A1F"
+        Background="{DynamicResource Dialog.Background}"
         TextOptions.TextFormattingMode="Ideal"
         UseLayoutRounding="True"
         PreviewKeyDown="OnWindowPreviewKeyDown">
@@ -19,18 +19,11 @@
     -->
 
     <Window.Resources>
-        <SolidColorBrush x:Key="Dlg.Foreground" Color="#FFF2F2F7" />
-        <SolidColorBrush x:Key="Dlg.SubForeground" Color="#FFA5A5AD" />
-        <SolidColorBrush x:Key="Dlg.Border" Color="#22FFFFFF" />
-        <SolidColorBrush x:Key="Dlg.HoverBorder" Color="#55FFFFFF" />
-        <SolidColorBrush x:Key="Dlg.FieldBackground" Color="#FF232329" />
-        <SolidColorBrush x:Key="Dlg.ErrorForeground" Color="#FFFF6B6B" />
 
         <!--
             Shared FocusVisualStyle (same as PasswordDialog.xaml's own Dlg.FocusVisual): WPF's
             default FocusVisualStyle draws its dashed keyboard-focus adorner with a
-            SystemColors-tracking brush, near-invisible against this window's permanent
-            #FF1A1A1F background. This dialog is reached by Tab as a real keyboard path (Enter
+            SystemColors-tracking brush, near-invisible against the theme's dialog background. This dialog is reached by Tab as a real keyboard path (Enter
             is reserved for the multi-line TextBox, so Save/Cancel are not IsDefault), so a
             visible ring matters here too. Applied below to the TextBox and Dlg.Button.
         -->
@@ -41,7 +34,7 @@
                         <Rectangle Margin="-2"
                                    SnapsToDevicePixels="True"
                                    UseLayoutRounding="True"
-                                   Stroke="#B3FFFFFF"
+                                   Stroke="{DynamicResource Dialog.FocusStroke}"
                                    StrokeThickness="1.5"
                                    StrokeDashArray="1 2"
                                    RadiusX="5" RadiusY="5" />
@@ -51,14 +44,14 @@
         </Style>
 
         <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource Dlg.Foreground}" />
+            <Setter Property="Foreground" Value="{DynamicResource Dialog.Foreground}" />
             <Setter Property="FontSize" Value="13" />
         </Style>
 
         <Style x:Key="Dlg.Button" TargetType="Button">
-            <Setter Property="Background" Value="#FF2A2A31" />
-            <Setter Property="Foreground" Value="{StaticResource Dlg.Foreground}" />
-            <Setter Property="BorderBrush" Value="{StaticResource Dlg.Border}" />
+            <Setter Property="Background" Value="{DynamicResource Dialog.ButtonBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource Dialog.Foreground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Dialog.Border}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="14,7" />
             <Setter Property="FontSize" Value="13" />
@@ -78,7 +71,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="BorderBrush" Value="{StaticResource Dlg.HoverBorder}" />
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource Dialog.BorderHover}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.5" />
@@ -103,10 +96,10 @@
                  VerticalScrollBarVisibility="Auto"
                  FontSize="13"
                  Padding="8"
-                 Background="{StaticResource Dlg.FieldBackground}"
-                 Foreground="{StaticResource Dlg.Foreground}"
-                 BorderBrush="{StaticResource Dlg.Border}"
-                 CaretBrush="{StaticResource Dlg.Foreground}"
+                 Background="{DynamicResource Dialog.ControlBackground}"
+                 Foreground="{DynamicResource Dialog.Foreground}"
+                 BorderBrush="{DynamicResource Dialog.Border}"
+                 CaretBrush="{DynamicResource Dialog.Foreground}"
                  FocusVisualStyle="{StaticResource Dlg.FocusVisual}"
                  TextChanged="OnBodyTextChanged" />
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
