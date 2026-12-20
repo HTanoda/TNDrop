@@ -225,6 +225,7 @@ public partial class ShelfWindow : Window
         MouseLeave += OnPointerLeave;
         IsVisibleChanged += OnSelfVisibleChanged;
         DpiChanged += OnDpiChanged;
+        SizeChanged += (_, _) => RefreshBlurRegion();
 
         // Drag-IN (Task 13): AllowDrop="True" is set in XAML; these four cover the whole hover
         // lifecycle of an external drag over the shelf. Handlers on the Window itself, not on
@@ -332,6 +333,9 @@ public partial class ShelfWindow : Window
         // process so a "placed on ... (dpi-changed)" storm later in the same log can be read
         // against the awareness the shelf actually runs with.
         FileLogger.Instance?.Info(Module, WindowStyles.DescribeDpiAwareness(this));
+
+        // ApplyTheme may have run before the HWND existed; apply the blur now.
+        ApplyBlur();
     }
 
     private static IntPtr OnWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -415,6 +419,7 @@ public partial class ShelfWindow : Window
         Panel.CornerRadius = _edge == EdgeSide.Left
             ? new CornerRadius(0, 12, 12, 0)
             : new CornerRadius(12, 0, 0, 12);
+        RefreshBlurRegion();
 
         // Pinned accordion's scroll cap (v1.2 Task H), from the same rect the window is sized
         // from -- see PinnedMaxHeightFraction for why the section needs a ceiling at all.
@@ -771,6 +776,8 @@ public partial class ShelfWindow : Window
 
         if (_settings is not null)
             ApplySettings(_settings, "dpi-changed");
+
+        RefreshBlurRegion();
     }
 
     private bool _noopDpiNoted;
@@ -2419,6 +2426,45 @@ public partial class ShelfWindow : Window
         ApplyIdleBorder();
 
         ReplacePanelGround(Panel, ShelfThemeMap.PanelColor(_theme, _incognito, _transparency));
+
+        ApplyBlur();
+    }
+
+    private bool _blurred;
+
+    /// <summary>Frosted backdrop (v1.9, design 3.7): on for glass with Windows transparency on, off
+    /// otherwise. Before the HWND exists it does nothing; OnSourceInitialized applies it then.
+    /// Never throws: a failure logs "blur: failed" and leaves the current look.</summary>
+    private void ApplyBlur()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var blur = WindowBlur.ShouldBlur(_theme, _transparency);
+        var ok = WindowBlur.Apply(hwnd, blur, BlurWidth, BlurHeight, Panel.CornerRadius, VisualTreeHelper.GetDpi(this).DpiScaleX);
+        _blurred = blur && ok;
+        if (ok)
+        {
+            FileLogger.Instance?.Info(Module, blur ? "blur: on" : "blur: off");
+        }
+    }
+
+    private double BlurWidth => ActualWidth > 0 ? ActualWidth : Width;
+    private double BlurHeight => ActualHeight > 0 ? ActualHeight : Height;
+
+    /// <summary>Re-cuts the rounded region after a size, DPI or edge-side change (only while blurred).</summary>
+    private void RefreshBlurRegion()
+    {
+        if (!_blurred)
+        {
+            return;
+        }
+
+        var hwnd = new WindowInteropHelper(this).Handle;
+        WindowBlur.UpdateRegion(hwnd, BlurWidth, BlurHeight, Panel.CornerRadius, VisualTreeHelper.GetDpi(this).DpiScaleX);
     }
 
     /// <summary>Stops a running ground animation and puts a fresh unfrozen brush of the target color.</summary>
