@@ -777,7 +777,7 @@ public partial class ShelfWindow : Window
         if (_settings is not null)
             ApplySettings(_settings, "dpi-changed");
 
-        RefreshBlurRegion();
+        RefreshBlurRegion(e.NewDpi.DpiScaleX);
     }
 
     private bool _noopDpiNoted;
@@ -2444,7 +2444,7 @@ public partial class ShelfWindow : Window
         }
 
         var blur = WindowBlur.ShouldBlur(_theme, _transparency);
-        var ok = WindowBlur.Apply(hwnd, blur, BlurWidth, BlurHeight, Panel.CornerRadius, VisualTreeHelper.GetDpi(this).DpiScaleX);
+        var ok = WindowBlur.Apply(hwnd, blur, Panel.CornerRadius, VisualTreeHelper.GetDpi(this).DpiScaleX);
         _blurred = blur && ok;
         if (ok)
         {
@@ -2452,11 +2452,8 @@ public partial class ShelfWindow : Window
         }
     }
 
-    private double BlurWidth => ActualWidth > 0 ? ActualWidth : Width;
-    private double BlurHeight => ActualHeight > 0 ? ActualHeight : Height;
-
     /// <summary>Re-cuts the rounded region after a size, DPI or edge-side change (only while blurred).</summary>
-    private void RefreshBlurRegion()
+    private void RefreshBlurRegion(double? dpiScale = null)
     {
         if (!_blurred)
         {
@@ -2464,7 +2461,7 @@ public partial class ShelfWindow : Window
         }
 
         var hwnd = new WindowInteropHelper(this).Handle;
-        WindowBlur.UpdateRegion(hwnd, BlurWidth, BlurHeight, Panel.CornerRadius, VisualTreeHelper.GetDpi(this).DpiScaleX);
+        WindowBlur.UpdateRegion(hwnd, Panel.CornerRadius, dpiScale ?? VisualTreeHelper.GetDpi(this).DpiScaleX);
     }
 
     /// <summary>Stops a running ground animation and puts a fresh unfrozen brush of the target color.</summary>

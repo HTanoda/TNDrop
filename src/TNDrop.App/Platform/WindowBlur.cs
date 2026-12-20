@@ -51,10 +51,9 @@ internal static class WindowBlur
     /// CreateRoundRectRgn rounds all four corners. A square corner is made by pushing that side of
     /// the region past the window edge by the radius, so only the rounded part stays visible.
     /// </summary>
-    internal static RegionSpec ComputeRegion(double widthDip, double heightDip, CornerRadius corners, double dpiScale)
+    internal static RegionSpec ComputeRegion(int w, int h, CornerRadius corners, double dpiScale)
     {
-        var w = (int)Math.Round(widthDip * dpiScale);
-        var h = (int)Math.Round(heightDip * dpiScale);
+        // w, h are the real window size in pixels; only the radius is scaled from DIP.
         var r = (int)Math.Round(Math.Max(Math.Max(corners.TopLeft, corners.TopRight),
             Math.Max(corners.BottomLeft, corners.BottomRight)) * dpiScale);
         var left = corners.TopLeft == 0 && corners.BottomLeft == 0 ? -r : 0;
@@ -63,7 +62,7 @@ internal static class WindowBlur
     }
 
     /// <summary>Applies (or removes) acrylic and the rounded region. False on any failure.</summary>
-    internal static bool Apply(IntPtr hwnd, bool blur, double widthDip, double heightDip, CornerRadius corners, double dpiScale)
+    internal static bool Apply(IntPtr hwnd, bool blur, CornerRadius corners, double dpiScale)
     {
         try
         {
@@ -75,7 +74,13 @@ internal static class WindowBlur
             var ok = SetAccent(hwnd, blur);
             if (blur)
             {
-                ok &= SetRegion(hwnd, ComputeRegion(widthDip, heightDip, corners, dpiScale));
+                ok = ok && CutRegion(hwnd, corners, dpiScale);
+                if (!ok)
+                {
+                    // Keep the current look: no acrylic without the rounded region (it would fill the square corners).
+                    SetAccent(hwnd, false);
+                    SetWindowRgn(hwnd, IntPtr.Zero, true);
+                }
             }
             else
             {
@@ -85,6 +90,10 @@ internal static class WindowBlur
             if (!ok)
             {
                 FileLogger.Instance?.Warn(Module, "blur: failed");
+            }
+            else
+            {
+                _regionFailLogged = false;
             }
 
             return ok;
@@ -96,18 +105,53 @@ internal static class WindowBlur
         }
     }
 
+    // Logs a failed re-cut once per failure streak, not on every SizeChanged.
+    private static bool _regionFailLogged;
+
     /// <summary>Re-cuts only the region (size or DPI changed while blurred).</summary>
-    internal static bool UpdateRegion(IntPtr hwnd, double widthDip, double heightDip, CornerRadius corners, double dpiScale)
+    internal static bool UpdateRegion(IntPtr hwnd, CornerRadius corners, double dpiScale)
     {
         try
         {
-            return hwnd != IntPtr.Zero && SetRegion(hwnd, ComputeRegion(widthDip, heightDip, corners, dpiScale));
+            var ok = hwnd != IntPtr.Zero && CutRegion(hwnd, corners, dpiScale);
+            if (ok)
+            {
+                _regionFailLogged = false;
+            }
+            else if (!_regionFailLogged)
+            {
+                _regionFailLogged = true;
+                FileLogger.Instance?.Warn(Module, "blur: failed (region)");
+            }
+
+            return ok;
         }
         catch (Exception ex)
         {
-            FileLogger.Instance?.Warn(Module, $"blur: failed ({ex.GetType().Name}: {ex.Message})");
+            if (!_regionFailLogged)
+            {
+                _regionFailLogged = true;
+                FileLogger.Instance?.Warn(Module, $"blur: failed ({ex.GetType().Name}: {ex.Message})");
+            }
+
             return false;
         }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect { public int Left, Top, Right, Bottom; }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hWnd, out Rect rect);
+
+    private static bool CutRegion(IntPtr hwnd, CornerRadius corners, double dpiScale)
+    {
+        if (!GetWindowRect(hwnd, out var rc) || rc.Right <= rc.Left || rc.Bottom <= rc.Top)
+        {
+            return false;
+        }
+
+        return SetRegion(hwnd, ComputeRegion(rc.Right - rc.Left, rc.Bottom - rc.Top, corners, dpiScale));
     }
 
     private static bool SetAccent(IntPtr hwnd, bool blur)
